@@ -1,0 +1,98 @@
+/*
+ * Remake research: the drawer's Research tab and the Ideas page's "What to film" view.
+ * Tokens only, like post-drawer.css, so it reads the same under every theme.
+ */
+.rm-verdict{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;letter-spacing:.08em;border:1px solid var(--line-control);background:var(--surface-1);color:var(--text-1)}
+.rm-verdict-keep{background:var(--cw-green-soft);color:var(--cw-green);border-color:rgba(47,158,94,.4)}
+.rm-verdict-twist{background:var(--cw-orange-soft);color:var(--cw-orange);border-color:rgba(14,122,100,.4)}
+.rm-verdict-skip{color:var(--text-3)}
+.rm-verdict-over{background:var(--cw-orange-soft);color:var(--text-2);border-style:dashed}
+.rm-verdict-pending{background:var(--surface-2);color:var(--text-2)}
+.rm-head>div{display:flex;align-items:center;gap:10px}
+.rm-head p{margin:8px 0 0;font-size:14px;line-height:1.5}
+.rm-baseline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+.rm-baseline>div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line-control);border-radius:10px;background:var(--surface-1)}
+.rm-baseline span{font-size:11px;letter-spacing:.06em;color:var(--text-2)}
+.rm-baseline strong{font-size:16px;font-variant-numeric:tabular-nums}
+.rm-baseline small{font-size:12px;color:var(--text-2)}
+.rm-dropoff{display:grid;grid-template-columns:auto auto 1fr;gap:6px 10px;align-items:center;padding:12px;border:1px solid var(--cw-risk);border-radius:10px;background:var(--surface-1)}
+.rm-dropoff time{font-family:ui-monospace,monospace;font-size:12px;color:var(--text-2)}
+.rm-dropoff p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.5}
+.rm-dropoff small{grid-column:1/-1;font-size:12px;color:var(--text-2)}
+.rm-beat{display:grid;grid-template-columns:84px 44px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+.rm-beat-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);padding-top:2px}
+.rm-beat time{font-family:ui-monospace,monospace;font-size:12px;color:var(--text-2);padding-top:2px}
+.rm-skeleton-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rm-skeleton{margin:8px 0 0;padding:14px;border:1px solid var(--line-control);border-radius:10px;background:var(--surface-1);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:inherit}
+.rm-evidence{font-size:12px;margin-top:12px}
+.rm-row{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.rm-row-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rm-row-head>small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);margin-left:auto}
+.rm-row h3{margin:0;font-size:17px;font-weight:500;line-height:1.35;letter-spacing:-.01em}
+.rm-why{margin:0;font-size:13px;line-height:1.5;color:var(--text-2)}
+.rm-why strong{color:var(--text-1);font-weight:500}
+.rm-title{border-bottom:0;padding:6px 4px 0}
+.rm-line{display:grid;grid-template-columns:auto minmax(0,1fr) 140px 70px;gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);font-size:13px}
+.rm-line>span{color:var(--text-2)}
+.rm-line small{grid-column:2/-1;font-size:12px;color:var(--text-3)}
+.rm-line button:disabled{color:var(--text-3)}
+.rm-days{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:700px){.rm-baseline{grid-template-columns:1fr}.rm-beat{grid-template-columns:70px 1fr}.rm-beat time{display:none}.rm-line{grid-template-columns:auto minmax(0,1fr)}.rm-line>span{display:none}.rm-days{margin-left:0;width:100%}}
+/* Retention map: beats strip, hold-signal columns, first drop-off marker. Script-derived, never watch data. */
+.rm-map{display:grid;gap:10px;margin-top:8px}
+.rm-map svg{width:100%;height:auto;display:block;overflow:visible}
+.rm-map-empty svg{height:auto}
+.rm-map-empty p{margin:0;font-size:13px;line-height:1.5;color:var(--text-2)}
+.rm-map-void{fill:var(--surface-2);stroke:var(--line-control);stroke-dasharray:6 4}
+.rm-map-col{fill:var(--text-2);opacity:.6}
+.rm-map-col-risk{fill:var(--cw-risk);opacity:.9}
+.rm-map-risk-box{fill:none;stroke:var(--cw-risk);stroke-width:1.5;stroke-dasharray:4 3}
+.rm-map-axis{stroke:var(--line-control);stroke-width:1}
+.rm-map-marker line{stroke:var(--cw-risk);stroke-width:2}
+.rm-map-marker polygon{fill:var(--cw-risk)}
+.rm-map-tick{font-size:15px;fill:var(--text-3);font-family:ui-monospace,monospace}
+.rm-map-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;letter-spacing:.04em;color:var(--text-2)}
+.rm-map-legend span{display:inline-flex;align-items:center;gap:6px}
+.rm-map-legend i{display:inline-block;width:12px;height:8px;border-radius:2px}
+.rm-map-legend-col{background:var(--text-3);opacity:.55}
+.rm-map-legend-risk{background:transparent;border:1.5px dashed var(--cw-risk)}
+.rm-map-lines{list-style:none;margin:0;padding:0;display:grid}
+.rm-map-lines li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+.rm-map-lines time{font-family:ui-monospace,monospace;font-size:12px;color:var(--text-2);padding-top:2px}
+.rm-map-lines li>div{display:grid;gap:2px}
+.rm-map-lines small{font-size:12px;color:var(--text-2)}
+.rm-map-lines small b{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px;margin-right:8px}
+.rm-map-lines small strong{color:var(--cw-risk);font-weight:600}
+.rm-map-line-risk>div>span{box-shadow:inset 3px 0 0 var(--cw-risk);padding-left:8px}
+.rm-map-note{font-size:12px;margin:0}
+
+.rm-overview .rm-head{margin-bottom:4px}
+.rm-overview>button{margin-top:10px}
+/* Own retention: real platform points only. Solid line where reported, dashed gap where not. */
+.rm-own{display:grid;gap:10px;margin-top:8px}
+.rm-own svg{width:100%;height:auto;display:block;overflow:visible}
+.rm-own-break line{stroke:var(--line-control);stroke-width:1;stroke-dasharray:3 3}
+.rm-own-grid{stroke:var(--line);stroke-width:1}
+.rm-own-typical{stroke:var(--text-2);stroke-width:1.5;stroke-dasharray:2 4}
+.rm-own-area{fill:var(--cw-green);opacity:.12}
+.rm-own-line{fill:none;stroke:var(--cw-green);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.rm-own-gap{stroke:var(--text-3);stroke-width:2;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
+.rm-own-dot{fill:var(--surface-1);stroke:var(--cw-green);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.rm-own-val{font-size:17px;font-weight:600;fill:var(--text-1);font-variant-numeric:tabular-nums}
+.rm-own .rm-baseline{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+
+/* Plain-language drop-off headline: the one line to read before the chart. */
+.rm-plain{display:grid;gap:4px;margin:0 0 12px}
+.rm-plain b{font-size:18px;color:var(--cw-risk)}
+.rm-plain p{margin:0;font-size:15px;line-height:1.45}
+.rm-plain small{font-size:12.5px;color:var(--text-2)}
+.rm-copy-failed{font-size:12px;color:var(--text-1)}.rm-copy-text{width:100%;font:12px/1.5 'Geist Mono',monospace;padding:8px;border:1px solid var(--line-control);border-radius:8px;background:var(--surface-1);color:var(--text-1)}
+.rm-keepers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.rm-keeper-detail{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}.rm-keeper-detail h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;color:var(--text-3)}.rm-keeper-detail section{display:grid;gap:6px}.rm-no-source{font-size:12px;color:var(--text-1);align-self:center}.rm-review{border-left:3px solid var(--cw-green);padding-left:8px}.rm-other{grid-template-columns:auto minmax(0,1fr) auto auto}.rm-other>small{grid-column:2/-1}
+@media(max-width:1100px){.rm-keepers{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.rm-other{grid-template-columns:auto minmax(0,1fr)}.rm-other>small{grid-column:1/-1}}
+
+/* Phone: an "other outlier" row keeps who posted it, when, and how far above their usual. The shared rule above hides every
+   span in a row to save width, which left only a caption and a reason. Here they stack under the caption instead. */
+@media(max-width:700px){.rm-other>span{display:block;font-size:12px}.rm-other>.rm-verdict{display:inline-block;justify-self:start;grid-column:1;grid-row:1}.rm-other>button{grid-column:2;grid-row:1}.rm-other>span:not(.rm-verdict){grid-column:1/-1}
+ /* The film-list stage buttons ran past the screen edge: the title wraps and the bar scrolls inside itself. */
+ .cp-table-title.cw-row-between{flex-wrap:wrap;gap:8px}.cp-table-title.cw-row-between>*{min-width:0;max-width:100%}.cp-table-title .cw-segments{max-width:100%;overflow-x:auto}}

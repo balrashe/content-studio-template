@@ -1,0 +1,1 @@
+CREATE INDEX `scrape_runs_started` ON `scrape_runs` (`started_at`);

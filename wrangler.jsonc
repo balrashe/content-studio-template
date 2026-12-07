@@ -1,0 +1,66 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "content-studio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "content-studio",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "production",
+    "OWNER_EMAIL": "",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "AGENT_ACCESS_AUD": "",
+    "AGENT_CLIENT_ID": "",
+    "TRANSCRIPTS_ENABLED": "0",
+    "SYNC_WINDOW_DAYS": "90",
+    "DECODE_TIKTOK_ENABLED": "0",
+    "JEV_REMAKE_ENABLED": "0",
+    "FORMATS_INSTAGRAM_ENABLED": "0",
+    "DECODE_FINDER_ENABLED": "0",
+    "APIFY_PAID_FREEZE_UNTIL": "off",
+    "APIFY_CYCLE_BUDGET_USD": "10.00",
+    "APIFY_RUN_MAX_USD": "0.25",
+    "APIFY_WINDOW_COMPETITOR_DAYS": "1",
+    "APIFY_WINDOW_OWN_DAYS": "3",
+    "APIFY_WINDOW_WEEKLY_DAYS": "7",
+    "APIFY_WINDOW_WEEKLY_DAY": "sun",
+    "APIFY_CAP_DAILY_PER_PROFILE": "10",
+    "APIFY_CAP_WEEKLY_PER_PROFILE": "25",
+    "AGENT_WRITE_ENABLED": "0"
+  },
+  "ratelimits": [
+    {
+      "name": "AGENT_RL",
+      "namespace_id": "1101",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "45 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

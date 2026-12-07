@@ -1,0 +1,7 @@
+/* The drawer's film-list control, kept apart from post-drawer.css, which belongs to the purchase block. */
+/* The film-list control sits under "Open the original": a secondary action, never competing with it. */
+.cw-film{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.cw-film>.cw-button:only-child,.cw-film>.cw-button:first-child:not(select){flex:1;justify-content:center}
+.cw-film-saved{font-size:13px;font-weight:600;color:var(--cw-green)}
+.cw-film small{width:100%;font-size:12px;color:var(--text-2)}
+.cw-film .cw-film-error{color:var(--text-1)}

@@ -1,0 +1,9 @@
+/* The drawer's notes-and-past-posts block. The drawer is a portal, so these use the paper tokens it carries. */
+.cw-research{margin-top:4px;border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cw-research>p{margin:0}
+.cw-research details{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-0)}
+.cw-research summary{cursor:pointer;font-size:13px;min-height:28px;display:flex;align-items:center}
+.cw-research small{display:block;font-size:12px;color:var(--text-3);margin-top:6px}
+.cw-research a{text-decoration:underline}
+.cw-research-excerpt{font-size:13px;color:var(--text-2);line-height:1.6;margin-top:8px}
+.cw-research-note{font-size:12px;color:var(--text-3);line-height:1.6}

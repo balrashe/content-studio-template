@@ -1,0 +1,240 @@
+{
+ "note": "Shapes of OneUp analytics responses, trimmed to a few rows. Handles, ids, captions, titles and links are synthetic. The metric values are small example numbers that exercise the identity mapping; treat them as illustrative, not as anyone's real analytics.",
+ "instagram_own": {
+  "data": {
+   "posts": [
+    {
+     "id": "17900000000000001",
+     "page_id": "25451769347772413",
+     "format": "video",
+     "caption": "Example caption 1",
+     "permalink": "https://www.instagram.com/reel/DBwAxLT3sHp/",
+     "media_type": "VIDEO",
+     "media_url": "https://cdn.example/media/1",
+     "thumbnail_url": "https://cdn.example/media/2",
+     "stats": {
+      "reach": 3500,
+      "views": 1000000,
+      "likes": 90,
+      "comments": 2,
+      "shares": 6,
+      "reposts": 0,
+      "reels_skip_rate": 70,
+      "ig_reels_avg_watch_time": "6.2s",
+      "crossposted_views": 0
+     },
+     "timestamp": "2026-10-04 11:20:00"
+    },
+    {
+     "id": "17900000000000002",
+     "page_id": "25451769347772413",
+     "format": "video",
+     "caption": "Example caption 2",
+     "permalink": "https://www.instagram.com/reel/Dc35i0qP2fQ/",
+     "thumbnail_url": "https://cdn.example/media/3",
+     "stats": {
+      "reach": 600,
+      "views": 2000000,
+      "likes": 6,
+      "comments": 0,
+      "shares": 4
+     },
+     "timestamp": "2026-10-05 20:15:00"
+    }
+   ]
+  }
+ },
+ "tiktok_own": {
+  "data": {
+   "posts": [
+    {
+     "id": "3787219053318614580",
+     "page_id": "_678669d74AI68BuJTAOknRK6NBFMVai25mr",
+     "media_type": "video",
+     "caption": "Example caption 3",
+     "share_url": "https://www.tiktok.com/@your_handle/video/3787219053318614580?utm_campaign=tt4d_open_api&utm_source=3238212985268170953",
+     "thumbnail_url": "https://cdn.example/media/4",
+     "stats": {
+      "reach": 600,
+      "shares": 0,
+      "likes": 7,
+      "comments": 0,
+      "video_views": 200,
+      "video_duration": 0.3,
+      "average_time_watched": 0.1,
+      "full_video_watched_rate": 70,
+      "retention_1s": 40,
+      "retention_2s": 90,
+      "retention_3s": 60
+     },
+     "create_time": "2026-10-03 13:30:00"
+    }
+   ]
+  }
+ },
+ "youtube_own": {
+  "data": {
+   "posts": [
+    {
+     "id": "k0965Mr0apt",
+     "page_id": "KVnCkx2mivEM35lLjLRl1c6_",
+     "format": "video",
+     "title": "Example video title 4",
+     "description": "Example description 5",
+     "thumbnail_url": "https://cdn.example/media/5",
+     "permalink": "https://www.youtube.com/watch?v=k0965Mr0apt",
+     "views": 2000000,
+     "engaged_views": 5000,
+     "likes": 40,
+     "comments": 8,
+     "shares": 6,
+     "published_at": "2026-10-02 09:45:00"
+    },
+    {
+     "id": "TUhzwVvISO0",
+     "page_id": "KVnCkx2mivEM35lLjLRl1c6_",
+     "format": "video",
+     "title": "Example video title 6",
+     "description": "",
+     "thumbnail_url": "https://cdn.example/media/6",
+     "permalink": "https://www.youtube.com/watch?v=TUhzwVvISO0",
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "shares": 0,
+     "published_at": "2026-10-07 21:10:00"
+    }
+   ]
+  }
+ },
+ "facebook_own": {
+  "data": {
+   "reels": [
+    {
+     "id": "0050000000000001",
+     "message": "Example message 7",
+     "permalink_url": "https://www.facebook.com/reel/0050000000000001/",
+     "full_picture": "https://cdn.example/media/7",
+     "stats": {
+      "fb_reels_total_plays": 2,
+      "post_video_followers": 0,
+      "post_video_likes_by_reaction_type": 0,
+      "post_video_social_actions": 0
+     },
+     "created_time": "2026-10-04 15:40:00"
+    },
+    {
+     "id": "6468457379929626",
+     "message": "Example message 8",
+     "permalink_url": "https://www.facebook.com/reel/6468457379929626/",
+     "full_picture": "https://cdn.example/media/8",
+     "stats": {
+      "fb_reels_total_plays": 7,
+      "post_video_followers": 0,
+      "post_video_likes_by_reaction_type": 0,
+      "post_video_social_actions": 0
+     },
+     "created_time": "2026-10-06 08:25:00"
+    }
+   ]
+  }
+ },
+ "instagram_overview": {
+  "data": {
+   "metrics": [
+    {
+     "key": "views",
+     "value_current_period": 3000
+    }
+   ],
+   "total_followers": 6,
+   "post_performance": {}
+  }
+ },
+ "tiktok_overview": {
+  "data": {
+   "metrics": [],
+   "total_followers": 20,
+   "post_performance": {}
+  }
+ },
+ "youtube_overview": {
+  "data": {
+   "metrics": [],
+   "total_subscribers": 0,
+   "posts_performance": {}
+  }
+ },
+ "instagram_ugc": {
+  "data": {
+   "posts": [
+    {
+     "id": "18282805091273328",
+     "page_id": "25897986688249228",
+     "format": "video",
+     "caption": "Example caption 9",
+     "permalink": "https://www.instagram.com/reel/DJhou4u8mkH/",
+     "thumbnail_url": "https://cdn.example/media/9",
+     "stats": {
+      "reach": 8000,
+      "views": 2000000,
+      "likes": 5,
+      "comments": 0,
+      "shares": 70
+     },
+     "timestamp": "2026-10-05 07:50:00"
+    },
+    {
+     "id": "17124581078856592",
+     "page_id": "25897986688249228",
+     "format": "video",
+     "caption": "Example caption 10",
+     "permalink": "https://www.instagram.com/reel/DXpqDGs94Yi/",
+     "thumbnail_url": "https://cdn.example/media/10",
+     "stats": {
+      "reach": 20,
+      "views": 5000000,
+      "likes": 0,
+      "comments": 0,
+      "shares": 0
+     },
+     "timestamp": "2026-10-02 18:35:00"
+    }
+   ]
+  }
+ },
+ "youtube_ugc": {
+  "data": {
+   "posts": [
+    {
+     "id": "ChERRGJfZTx",
+     "page_id": "KVLVPD996YjmwhpFGAZdFwQe",
+     "format": "video",
+     "title": "Example caption 10",
+     "description": "",
+     "thumbnail_url": "https://cdn.example/media/11",
+     "permalink": "https://www.youtube.com/watch?v=ChERRGJfZTx",
+     "views": 2000000,
+     "likes": 6,
+     "comments": 7,
+     "shares": 0,
+     "published_at": "2026-09-30 12:20:00"
+    },
+    {
+     "id": "TUhzwVvISO0",
+     "page_id": "KVLVPD996YjmwhpFGAZdFwQe",
+     "format": "video",
+     "title": "Example video title 11",
+     "description": "",
+     "thumbnail_url": "https://cdn.example/media/12",
+     "permalink": "https://www.youtube.com/watch?v=TUhzwVvISO0",
+     "views": 0,
+     "likes": 0,
+     "comments": 0,
+     "shares": 0,
+     "published_at": "2026-10-07 21:10:00"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,27 @@
+/*
+ * Scoped to the paid scrape dialog. It renders inside .cw-workspace, so every value is one of the
+ * workspace tokens and reads the same under each theme without a per-theme override.
+ */
+.cw-scrape-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(20,18,15,.38)}
+.cw-scrape{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:14px;padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--surface-0);color:var(--text-1);box-shadow:0 18px 50px rgba(20,18,15,.22)}
+.cw-scrape header,.cw-scrape footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cw-scrape h2{margin:0;font-size:18px}
+.cw-scrape p{margin:0;font-size:13px;line-height:1.5}
+/* The cost warning is the first thing read, so it gets the one accent border in the dialog. */
+.cw-scrape-warn{padding:12px;border:1px solid var(--cw-orange);border-radius:10px;background:var(--surface-1)}
+.cw-scrape-range{display:flex;flex-wrap:wrap;gap:8px}
+.cw-scrape-list{list-style:none;margin:0;padding:0;display:grid;border:1px solid var(--line);border-radius:10px}
+.cw-scrape-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--line)}
+.cw-scrape-list li:first-child{border-top:0}
+.cw-scrape-list label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-width:0}
+.cw-scrape-list label input{margin-top:3px}
+.cw-scrape-list span{display:grid;gap:2px;min-width:0}
+.cw-scrape-list strong{font-size:14px;font-weight:600}
+.cw-scrape-list small{font-size:12px;color:var(--text-2);line-height:1.4}
+.cw-scrape-blocked{opacity:.6}
+.cw-scrape-price,.cw-scrape-total{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}.cw-scrape-budget{font-variant-numeric:tabular-nums}
+.cw-scrape-price{flex:none}
+.cw-scrape-confirm{display:grid;gap:10px;padding:12px;border:1px solid var(--cw-orange);border-radius:10px;background:var(--surface-1)}
+.cw-scrape-confirm ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6}
+.cw-scrape-error{padding:10px 12px;border:1px solid var(--cw-magenta);border-radius:10px;background:var(--surface-1)}
+@media (max-width:480px){.cw-scrape{padding:16px}.cw-scrape footer{justify-content:stretch}.cw-scrape footer .cw-button{flex:1}}

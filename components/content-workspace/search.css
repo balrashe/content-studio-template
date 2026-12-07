@@ -1,0 +1,31 @@
+/* The workspace search and the link lookup share one row above the page title: search is free, the lookup fetches. */
+.cw-topbar{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:-8px}
+.cw-sr{position:relative;flex:1 1 320px;max-width:560px;min-width:0}
+.cw-search.cw-sr-field{max-width:none;width:100%}
+.cw-sr-field:focus-within{outline:2px solid var(--cw-orange);outline-offset:1px}
+.cw-sr-field input:focus-visible{outline:none}
+.cw-sr-field kbd{font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);border:1px solid var(--line-control);border-radius:5px;padding:0 5px;line-height:16px}
+.cw-sr-panel{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;background:var(--surface-1);border:1px solid var(--line-control);border-radius:12px;box-shadow:0 12px 32px rgba(20,18,15,.12);max-height:min(70vh,560px);overflow:auto;padding:6px}
+.cw-sr-status{margin:0;padding:8px 10px;font-size:12px;color:var(--text-2)}
+.cw-sr-error{margin:0;padding:8px 10px;font-size:13px;color:var(--text-1);border-left:3px solid var(--cw-magenta)}
+.cw-sr-list,.cw-sr-list ul{list-style:none;margin:0;padding:0}
+.cw-sr-group+.cw-sr-group{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.cw-sr-group-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:8px 10px 4px}
+.cw-sr-group-label small{text-transform:none;letter-spacing:0}
+.cw-sr-option{display:grid;gap:3px;padding:9px 10px;border-radius:8px;cursor:pointer;min-width:0}
+.cw-sr-option.cw-sr-active{background:var(--cw-orange-soft);box-shadow:inset 3px 0 0 var(--cw-orange)}
+.cw-sr-line{display:flex;gap:6px;align-items:center;min-width:0;font-size:13px}
+.cw-sr-meta{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
+.cw-sr-where{font-size:12px;color:var(--text-2);line-height:1.45;overflow-wrap:anywhere}
+.cw-sr-snippet mark{background:var(--cw-orange-mark);color:var(--text-1);border-radius:3px;padding:0 2px}
+.cw-topbar .cw-lookup{flex:0 1 auto}
+.cw-lookup-label{display:block;font-size:11px;letter-spacing:.06em;color:var(--text-3);text-transform:uppercase;width:100%}
+.cw-creator-link{text-decoration:underline;text-decoration-color:var(--line-control);text-underline-offset:3px}
+.cw-creator-link:hover{text-decoration-color:currentColor}
+@media(max-width:700px){.cw-topbar{flex-direction:column;align-items:stretch;margin-bottom:0}.cw-sr{flex-basis:auto;max-width:none}.cw-sr-panel{max-height:65vh}.cw-topbar .cw-lookup input{width:100%;flex:1}}
+
+/* W4c: one compact header row. Search is primary and grows; the paid link lookup is a button that opens in place. */
+.cw-topbar{align-items:center;flex-wrap:nowrap;margin-bottom:-6px}.cw-topbar .cw-sr{flex:1 1 auto;max-width:640px}.cw-topbar .cw-lookup-open{flex:none}.cw-topbar .cw-lookup{flex:0 1 auto;flex-wrap:nowrap}.cw-topbar .cw-lookup small{position:absolute;margin-top:62px;width:auto;max-width:320px}
+.cw-lookup{position:relative}
+@media(max-width:700px){.cw-topbar{flex-wrap:wrap}.cw-topbar .cw-lookup-open,.cw-topbar .cw-lookup{width:100%}.cw-topbar .cw-lookup{flex-wrap:wrap}.cw-topbar .cw-lookup input{flex:1 1 auto;width:auto}.cw-topbar .cw-lookup small{position:static;margin:0;max-width:none}}
+@media(max-width:700px){.cw-topbar .cw-sr{width:100%;max-width:none;flex:1 1 100%}}

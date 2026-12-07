@@ -1,0 +1,70 @@
+{
+ "note": "Free sources for the Hot now tab. Edit this file to change what the hourly fetch reads; no code change is needed. Every source is free and keyless: Hacker News through the Algolia API, Reddit public listings as one combined request (JSON first, the public RSS feed when Reddit refuses JSON; Reddit allows about one unauthenticated read a minute), Google News RSS searches (one request per entry in `google_news.queries`, at most `max_queries` of them; the last three cover AI-industry news: the chip makers, the labs and the people who run them), and the GitHub search API for new repos gaining stars. Jev only judges what these return; it cannot browse. `jev_cap_per_run` bounds the paid Jev calls in one run (about $0.00002 each at 400 tokens); `fit_cut` is the probability both Jev answers must reach for an item to show by default.",
+ "jev_cap_per_run": 60,
+ "fit_cut": 0.5,
+ "keep_days": 7,
+ "user_agent": "web:content-studio:v0.1 (personal trend dashboard; replace with your own contact)",
+ "viral_min_views": 100000,
+ "youtube": {
+  "note": "YouTube Data API v3, free quota 10,000 units a day. search.list costs 100 units and videos.list 1, so a run of 4 queries is about 404 units. The run rotates through the queries, runs at most every `every_hours`, and stops at `daily_unit_cap` (studio time day), well under the free quota.",
+  "enabled": true,
+  "every_hours": 4,
+  "max_queries_per_run": 4,
+  "daily_unit_cap": 2500,
+  "results_per_query": 25,
+  "published_within_days": 7,
+  "region": "US",
+  "queries": [
+   "AI tools",
+   "ChatGPT",
+   "cybersecurity",
+   "hacker",
+   "vibe coding",
+   "Claude AI",
+   "AI agent",
+   "scam alert",
+   "coding with AI",
+   "tech news"
+  ]
+ },
+ "hacker_news": {
+  "enabled": true,
+  "hits": 50
+ },
+ "reddit": {
+  "enabled": true,
+  "limit": 100,
+  "subreddits": [
+   "technology",
+   "cybersecurity",
+   "netsec",
+   "artificial",
+   "LocalLLaMA",
+   "ChatGPT",
+   "ClaudeAI",
+   "vibecoding",
+   "gaming"
+  ]
+ },
+ "google_news": {
+  "enabled": true,
+  "per_query": 15,
+  "max_queries": 12,
+  "queries": [
+   "artificial intelligence",
+   "cybersecurity breach",
+   "hacked",
+   "OpenAI OR Anthropic OR Gemini",
+   "vibe coding",
+   "jailbreak console OR exploit",
+   "Nvidia OR \"Jensen Huang\"",
+   "\"Sam Altman\" OR \"Dario Amodei\" OR \"Demis Hassabis\" OR \"Satya Nadella\"",
+   "\"AI company\" OR \"AI startup\" OR \"tech CEO\""
+  ]
+ },
+ "github": {
+  "enabled": true,
+  "created_within_days": 7,
+  "per_page": 20
+ }
+}

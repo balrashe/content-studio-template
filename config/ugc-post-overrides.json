@@ -1,0 +1,6 @@
+{
+  "note": "Facts about individual UGC posts that the scrape cannot see, recorded by hand and read by lib/ugc-pay.ts. An entry here always wins over the automatic rules. groups: lists of post ids that are one video crossposted (paid once on its best copy); a post listed here never joins an automatic group. talking: post id -> true (talking video, full tier) or false (no talking, a lower tier); unlisted means unknown, shown as a range. trial_reel: post id -> true (an Instagram Trial Reel, pays $0) or false (checked, not a Trial Reel, so it can count as payable). Post ids are as stored, e.g. instagram:3783641827127769147 or youtube:hdIYXfSiZAk.",
+  "groups": [],
+  "talking": {},
+  "trial_reel": {}
+}

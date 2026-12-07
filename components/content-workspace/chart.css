@@ -1,0 +1,20 @@
+.cw-daily-chart{min-width:0;display:flex;flex-direction:column;gap:9px}
+.cw-daily-plot{display:flex;align-items:flex-end;gap:6px;height:180px;border-bottom:1px solid var(--border-subtle,rgba(20,18,15,.12));position:relative}
+.cw-daily-day{appearance:none;display:block;position:relative;flex:1 1 0;min-width:0;width:0;height:100%;min-height:0;padding:0;margin:0;border:0;border-radius:3px 3px 0 0;background:transparent;color:var(--text-1);cursor:pointer;outline-offset:2px;touch-action:manipulation}
+.cw-daily-day.cw-daily-active{background:color-mix(in srgb,var(--cw-orange) 12%,transparent)}
+.cw-daily-day:focus-visible{outline:2px solid var(--cw-orange);z-index:1}
+.cw-daily-fill{position:absolute;bottom:0;left:0;width:100%;min-height:2px;border-radius:3px 3px 0 0;background:var(--text-1);opacity:.72;pointer-events:none}
+.cw-daily-active .cw-daily-fill{background:var(--cw-orange);opacity:1}
+.cw-daily-zero{min-height:2px;background:var(--text-2)}
+.cw-daily-missing{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:11px;color:var(--text-3);pointer-events:none}
+.cw-daily-axis{display:flex;justify-content:space-between;font-family:var(--font-geist-mono),monospace;font-size:10px;color:var(--text-3)}
+.cw-daily-readout{min-height:54px;min-width:0;padding:9px 11px;border:1px solid var(--border-subtle,rgba(20,18,15,.12));border-radius:5px;font-size:11px;line-height:1.5;color:var(--text-2);overflow-wrap:anywhere;background:color-mix(in srgb,var(--text-1) 2%,transparent)}
+.cw-daily-readout>div{display:flex;align-items:baseline;gap:6px 9px;flex-wrap:wrap}
+.cw-daily-readout strong{font-family:var(--font-geist-mono),monospace;font-size:14px;color:var(--text-1)}
+.cw-daily-date{color:var(--text-1)}
+.cw-daily-readout small{display:block;font-size:10px;line-height:1.5;margin-top:2px}
+.cw-daily-empty{margin:auto;color:var(--text-3);font-size:12px;text-align:center}
+@media(max-width:600px){.cw-daily-plot{height:160px;gap:3px}.cw-daily-readout{min-height:72px}.cw-daily-axis{font-size:9px}}
+
+/* A day whose gain is a share of a multi-day gap: same scale, visibly lighter and hatched, so it never reads as a measured day. */
+.cw-daily-averaged{opacity:.32;background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--surface-1) 55%,transparent) 3px 5px)}

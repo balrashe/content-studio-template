@@ -1,0 +1,38 @@
+/*
+ * Scoped to the transcript purchase block in the post drawer.
+ *
+ * The drawer declares its own palette in app/paper-theme.css — the token block is written
+ * `html.paper,.cw-workspace,.cw-drawer{...}` — so a drawer carries the same variables whatever
+ * theme the page is in. Every value below is one of those tokens, which is why this section reads
+ * identically under every theme without a per-theme override. A test enforces it.
+ *
+ * No animation is declared here, so the reduced-motion rule the drawer already carries has nothing
+ * left to switch off.
+ */
+
+.cw-buy-facts{width:100%;display:flex;flex-wrap:wrap;gap:8px 24px;margin:0}
+.cw-buy-facts>div{display:grid;gap:2px}
+.cw-buy-facts dt{font-size:12px;letter-spacing:.06em;color:var(--text-2)}
+.cw-buy-facts dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* The confirmation is a step, not a decoration: it gets its own bordered block so the affirmative
+   button is never mistaken for the one that was just clicked. */
+.cw-buy-confirm{width:100%;display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--cw-orange);border-radius:10px;background:var(--surface-1)}
+.cw-buy-confirm p{width:100%;margin:0;font-size:13px;line-height:1.5}
+.cw-buy-cost{font-variant-numeric:tabular-nums}
+
+.cw-buy-working{width:100%;margin:0;font-size:13px;line-height:1.5;color:var(--text-2)}
+
+/* A refusal is an answer, so it is a neutral card. Only a request that did not complete gets the
+   warning colour; nothing here borrows red for "we declined to spend your money". */
+.cw-buy-note,.cw-buy-failed{width:100%;padding:12px;border-radius:10px;display:grid;gap:8px;justify-items:start;font-size:13px;line-height:1.5}
+.cw-buy-note{border:1px solid var(--line-control);background:var(--surface-1);color:var(--text-1)}
+.cw-buy-failed{border:1px solid var(--cw-magenta);background:var(--surface-1);color:var(--text-1)}
+.cw-buy-note p,.cw-buy-failed p{margin:0}
+.cw-buy-note h4,.cw-buy-failed h4{margin:0;font-size:12px;letter-spacing:.08em;color:var(--text-2)}
+.cw-buy-failed h4{color:var(--cw-magenta)}
+
+.cw-buy-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line-control);border-radius:10px;background:var(--surface-1);font-size:13px;line-height:1.5;color:var(--text-1)}
+/* At phone width five metric columns overflow the sheet; three per row keep every number on screen. */
+@media(max-width:480px){.cw-drawer-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.cw-drawer-metrics>div{padding:12px 10px 12px 16px;border-bottom:1px solid var(--line)}.cw-drawer-tabs{overflow-x:auto;padding:12px 16px 0}.cw-drawer-tabs button{white-space:nowrap;flex:none}}
+.cw-buy-sample{display:block;height:12px;background:var(--surface-3);border-radius:3px;margin-top:4px}

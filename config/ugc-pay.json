@@ -1,0 +1,94 @@
+{
+  "note": "Pay terms per UGC client, read by lib/ugc-pay.ts. Every number in this file is an invented example: replace them with the terms from your own signed agreements, and keep that file private. Rule for every client: a video below its minimum earns $0 and does not qualify; only at or over the minimum do base + CPM + bonus apply. measure: \"per platform post\" (default) or \"best platform\" (one video cross-posted is paid once, on its best platform's views). min_views gates the measured views; platform_minimums ({platform: views}) needs every listed platform of the same video to reach its number; min_tbd means a minimum exists but is unknown, so nothing is estimated. base_usd per qualifying video; base_steps [{after_views, base_usd}] raise the base once an earlier video reached after_views. usd_per_1k is a CPM on the measured views, added only when qualified; cpm_tbd shows a CPM that is not counted. bonus_tiers [{views, usd}]: the single highest tier reached is added on top of base; extra_per_million_after adds usd per full extra million past views. tiers_replace [{views, usd}]: the pay is the single tier reached, no base. view_window_days: only views in that many days count, which this dashboard cannot measure exactly (it keeps current totals), so older posts are flagged. pending: open questions shown under the terms. Enter a rate only from a signed agreement. A client with no written rate has no numbers at all: it reads \"No written rate yet\" and earns nothing. label overrides the generated terms line; status is Active, Trial or Held, shown as a chip. views_cap stops counting views past that number per post; max_usd_per_video caps one video's total pay, base included. Clients with `free: true` in config/ugc-accounts.json have no entry here and never count toward earnings. reported: what the client's own tracker has calculated for the last 30 days, {source, as_of, earned_usd, pending_usd, views}, null where nothing was shown; updated by hand, shown next to our estimate and never counted as a payment received. retainer_cycle {retainer_usd, per_platform_target, platforms, start}: a fixed amount per delivery cycle, earned pro rata as each platform post in a crosspost group that clears min_views fills its platform's target. trial_reels_unpaid: an Instagram post stays projected (not payable) unless config/ugc-post-overrides.json marks it as not a Trial Reel. agreement_unsigned: the agreement is not signed by both sides, shown as a chip, and nothing counts as payable. low_effort_tiers apply only to posts marked talking:false in the overrides; unmarked posts show the low-high range.",
+  "clients": {
+    "client_a": {
+      "status": "Active",
+      "measure": "best platform",
+      "base_usd": 10,
+      "usd_per_1k": 2,
+      "min_views": 1000,
+      "views_cap": 1000000,
+      "max_usd_per_video": 500,
+      "view_window_days": 14,
+      "pending": [
+        "Example open question: a higher scale may apply after the first month"
+      ],
+      "confirmed": true,
+      "source": "Example agreement (invented terms for this template)",
+      "reported": {
+        "source": "the platform",
+        "as_of": "2026-01-05",
+        "earned_usd": 0,
+        "pending_usd": 350,
+        "views": 12000
+      },
+      "trial_reels_unpaid": true
+    },
+    "client_b": {
+      "status": "Active",
+      "measure": "best platform",
+      "base_usd": 20,
+      "min_views": 1000,
+      "max_usd_per_video": 200,
+      "view_window_days": 14,
+      "pending": [
+        "Example open question: higher view tiers are not known yet"
+      ],
+      "confirmed": true,
+      "source": "Example agreement (invented terms for this template)",
+      "reported": {
+        "source": "the platform",
+        "as_of": "2026-01-05",
+        "earned_usd": 120,
+        "pending_usd": null,
+        "views": null
+      },
+      "trial_reels_unpaid": true
+    },
+    "client_c": {
+      "status": "Active",
+      "measure": "best platform",
+      "tiers_replace": [
+        {
+          "views": 1000,
+          "usd": 10
+        },
+        {
+          "views": 10000,
+          "usd": 25
+        },
+        {
+          "views": 100000,
+          "usd": 100
+        },
+        {
+          "views": 1000000,
+          "usd": 500
+        }
+      ],
+      "view_window_days": 14,
+      "pending": [],
+      "confirmed": true,
+      "source": "Example agreement (invented terms for this template)",
+      "reported": {
+        "source": "the platform",
+        "as_of": "2026-01-05",
+        "earned_usd": 60,
+        "pending_usd": null,
+        "views": null
+      },
+      "trial_reels_unpaid": true
+    },
+    "client_d": {
+      "status": "Active",
+      "base_usd": 10,
+      "min_tbd": true,
+      "label": "$10 base (example); view minimum not confirmed",
+      "pending": [
+        "Example open question: the agreement body is not available, so nothing is counted yet"
+      ],
+      "confirmed": false,
+      "source": "Example agreement title; the view qualifier is not confirmed, so it is not used."
+    }
+  }
+}

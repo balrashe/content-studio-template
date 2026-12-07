@@ -1,0 +1,27 @@
+/* Hot now page. Every colour is a workspace token, so the paper theme applies. */
+.cw-hot-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+/* Five sources do not fit 375 px: the bar scrolls inside itself instead of the page scrolling sideways. */
+.cw-hot-controls .cw-segments{max-width:100%;overflow-x:auto}
+.cw-hot-notice{align-items:flex-start;line-height:1.45}
+.cw-hot-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.cw-hot-item{display:flex;flex-direction:column;gap:8px;padding:14px 16px;background:var(--surface-1);border:1px solid var(--line);border-radius:14px;min-width:0}
+.cw-hot-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--text-2)}
+.cw-hot-title{font-size:15px;font-weight:600;line-height:1.35;color:var(--text-1);text-decoration:none;overflow-wrap:anywhere}
+.cw-hot-title:hover,.cw-hot-title:focus-visible{text-decoration:underline}
+.cw-hot-why{margin:0;font-size:13px;color:var(--text-2);line-height:1.4}
+.cw-hot-also{margin:0;font-size:12px;color:var(--text-3);overflow-wrap:anywhere}
+.cw-hot-also a{color:var(--text-2)}
+.cw-hot-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto}
+.cw-hot-unscored{color:var(--text-3)}
+.cw-hot-link{font-size:12px;color:var(--text-1);margin-left:auto}
+.cw-hot-link+.cw-hot-link{margin-left:0}
+.cw-hot-sub{margin:0;font-size:13px;color:var(--text-2);overflow-wrap:anywhere}
+.cw-hot-blowing,.cw-hot-viral{gap:10px}
+.cw-hot-blow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);color:var(--text-1);text-decoration:none;border-radius:8px}
+.cw-hot-blow:hover,.cw-hot-blow:focus-visible{background:var(--surface-2,transparent)}
+.cw-hot-blow-main{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:13px}
+.cw-hot-blow-num{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--text-2)}
+.cw-hot-blow-num b{font-size:15px;color:var(--text-1)}
+.cw-hot-blow-num b.cw-green{color:var(--cw-green)}
+@media (max-width:640px){.cw-hot-list{grid-template-columns:minmax(0,1fr)}.cw-hot-blow{grid-template-columns:minmax(0,1fr)}.cw-hot-blow-num{align-items:flex-start}.cw-hot-controls .cw-button{flex:1 1 auto}}
+.cw-hot-nolink{cursor:default}

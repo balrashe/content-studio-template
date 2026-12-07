@@ -1,0 +1,102 @@
+# Copy this file to `.dev.vars` (read by the local Worker) and to `.env.local` (read by the helper scripts).
+# Both are gitignored. Never commit real values and never paste a value into a chat, a doc or a log.
+# Every value below is empty on purpose. A blank variable means "feature not set up": the app says so on the page.
+
+# --- Secrets and keys ----------------------------------------------------------------------------------------
+# Apify API token (console.apify.com > Settings > Integrations). Needed for every sync.
+APIFY_TOKEN=
+# A password YOU invent (a long random string). Used only by machine calls to /api/import and /api/sync. It never spends money.
+# Make one with: openssl rand -hex 32     Worked example (placeholder): INGEST_TOKEN=9f2c...64 hex characters...e1
+INGEST_TOKEN=
+# TypeSafe key for the optional Jev labels (format, theme, niche fit). Blank = labels are skipped.
+TYPESAFE_API_KEY=
+# OneUp analytics key, optional. Reads your own accounts and any UGC client accounts. Blank = Apify only.
+ONEUP_API_KEY=
+# YouTube Data API v3 key, optional and free. Used by Hot now, Decode and New formats. Blank = those YouTube searches are off.
+# Create it in a Google Cloud project: enable "YouTube Data API v3" (APIs & Services, Library), then APIs & Services, Credentials, Create API key.
+YOUTUBE_API_KEY=
+# Anthropic API key, optional. Lets New formats describe a format in words. Blank = the radar runs on Jev alone.
+ANTHROPIC_API_KEY=
+# Key the agent door (/api/agent/*, the MCP server, the CLI and the Python SDK) checks. Blank = the agent door answers 503.
+AGENT_API_KEY=
+# Operator only, never read by the app: a Cloudflare API token used to create the Access application from scripts/access-setup.mjs.
+CLOUDFLARE_API_TOKEN=
+# Operator only: your Cloudflare account id, read by scripts/access-setup.mjs.
+CLOUDFLARE_ACCOUNT_ID=
+# Agent side only: the Cloudflare Access service token an agent presents to reach the agent door.
+# Created in Zero Trust, Access, Service Auth, Service Tokens (or by scripts/access-setup.mjs --agent-only). The client id looks like
+# CF_AGENT_CLIENT_ID=0123456789abcdef0123456789abcdef.access and the secret is a long string shown once. Placeholders only here.
+CF_AGENT_CLIENT_ID=
+CF_AGENT_CLIENT_SECRET=
+# Machine-ingest side only: the Access service token used by `npm run sync:hosted` (same format as the agent pair above, a second token).
+# The pair that opens the door plus INGEST_TOKEN that the Worker checks: all three are needed to call /api/sync from a script.
+CF_ACCESS_CLIENT_ID=
+CF_ACCESS_CLIENT_SECRET=
+
+# The address of your deployed Worker. Read by `npm run sync:hosted`, the MCP server, the CLI and the Python SDK.
+# Worked example (placeholders): STUDIO_URL=https://content-studio.your-subdomain.workers.dev   (no trailing slash)
+STUDIO_URL=
+
+# --- Access (who may open the deployed dashboard). Production values live in wrangler.jsonc "vars". ------------
+# "production" turns on the full Cloudflare Access check. Local dev sets development itself, so leave this blank locally.
+APP_ENV=
+# Your Cloudflare Zero Trust team domain, for example https://your-team.cloudflareaccess.com
+ACCESS_TEAM_DOMAIN=
+# The AUD tag of the Access application that protects the dashboard.
+ACCESS_AUD=
+# The one email address allowed in.
+OWNER_EMAIL=
+# The AUD tag of the Access application that protects /api/agent/* (optional).
+AGENT_ACCESS_AUD=
+# The one Access service-token client id allowed through the agent door (optional).
+AGENT_CLIENT_ID=
+# Exactly 1 lets the agent write (add_to_film_list). Anything else keeps the agent read-only.
+AGENT_WRITE_ENABLED=0
+
+# --- Your saved Apify tasks (see docs/SETUP.md for the actor and the input each one needs) -------------------
+# Your own accounts, one saved task per platform.
+APIFY_TASK_IG_OWN=
+APIFY_TASK_TT_OWN=
+APIFY_TASK_YT_OWN=
+APIFY_TASK_FB_OWN=
+# Optional one-off dataset per platform, read only when a task has no recent run.
+APIFY_DATASET_IG_OWN=
+APIFY_DATASET_TT_OWN=
+APIFY_DATASET_YT_OWN=
+APIFY_DATASET_FB_OWN=
+# The competitor tasks: one shared task per platform scrapes every competitor at once. Daily = tier 1, weekly = tier 2.
+APIFY_TASK_IG_COMPETITORS=
+APIFY_TASK_TT_COMPETITORS=
+APIFY_TASK_IG_COMPETITORS_WEEKLY=
+APIFY_TASK_TT_COMPETITORS_WEEKLY=
+
+# --- Collection windows --------------------------------------------------------------------------------------
+# Days of history an incoming post may be before it is ignored. Stored history is never deleted.
+SYNC_WINDOW_DAYS=90
+# How many days back each saved task reads (the Worker rewrites each task's window every morning).
+APIFY_WINDOW_COMPETITOR_DAYS=1
+APIFY_WINDOW_OWN_DAYS=3
+APIFY_WINDOW_WEEKLY_DAYS=7
+# The weekday the weekly pass runs (sun, mon, ...).
+APIFY_WINDOW_WEEKLY_DAY=sun
+# Posts per competitor profile on a daily and on the weekly pass.
+APIFY_CAP_DAILY_PER_PROFILE=10
+APIFY_CAP_WEEKLY_PER_PROFILE=25
+
+# --- Paid switches (every one ships OFF). Exactly 1 turns a switch on; read README.md "Paid switches" first. -----
+# Daily automatic transcripts of outlier videos.
+TRANSCRIPTS_ENABLED=0
+# Decode: paid TikTok hashtag search.
+DECODE_TIKTOK_ENABLED=0
+# Decode: paid Instagram keyword sweep.
+DECODE_FINDER_ENABLED=0
+# New formats: paid Instagram sweep.
+FORMATS_INSTAGRAM_ENABLED=0
+# Jev remake questions on competitor outliers.
+JEV_REMAKE_ENABLED=0
+# Apify spend guard: an ISO time before which every automatic paid start is refused. "off" or blank disables the freeze.
+APIFY_PAID_FREEZE_UNTIL=off
+# The most the app may spend through Apify in one billing cycle, in US dollars (clamped to 10.00).
+APIFY_CYCLE_BUDGET_USD=10.00
+# The most one Apify run may be allowed to cost, in US dollars (clamped to 0.50). A larger request is refused.
+APIFY_RUN_MAX_USD=0.25

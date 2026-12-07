@@ -1,0 +1,17 @@
+/* The drawer's review form. The drawer is a portal outside .cw-workspace, so it styles its own
+   fields; every value is a paper token from app/paper-theme.css. */
+.cw-review{display:flex;flex-direction:column;gap:6px}
+.cw-review-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cw-review-head h4{margin:0}
+.cw-review>p{margin:0 0 8px}
+.cw-review label{margin-top:8px;font-size:12px;font-weight:500;color:var(--text-2)}
+.cw-review input,.cw-review textarea{width:100%;padding:8px 11px;border:1px solid var(--line-control);border-radius:9px;background:var(--surface-1);color:var(--text-1);font:inherit;font-size:13px;line-height:1.5}
+.cw-review textarea{resize:vertical}
+.cw-review select{width:100%;justify-content:flex-start}
+.cw-review-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cw-review-pair>div{display:flex;flex-direction:column;gap:6px}
+.cw-review-actions{display:flex;align-items:center;gap:12px;margin-top:12px}
+.cw-review-ok,.cw-review-error{margin:4px 0 0;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.5;color:var(--text-1)}
+.cw-review-ok{border:1px solid var(--cw-green)}
+.cw-review-error{border:1px solid var(--cw-magenta)}
+@media(max-width:480px){.cw-review-pair{grid-template-columns:1fr}}

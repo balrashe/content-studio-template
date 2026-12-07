@@ -1,0 +1,174 @@
+{
+ "your_handle-Instagram": {
+  "inputSource": "https://www.instagram.com/your_handle/",
+  "type": "post",
+  "id": "4300856338088128862",
+  "code": "Duvtg11uvFe",
+  "url": "https://www.instagram.com/p/Duvtg11uvFe/",
+  "createdAt": "2026-09-27T04:30:00.000Z",
+  "likeCount": 1,
+  "commentCount": 9,
+  "isAvailable": true,
+  "caption": "Example caption 12 #ai #infosec #claude #chatgpt #your_handle",
+  "isLikeAndViewCountsDisabled": false,
+  "isPinned": false,
+  "isPaidPartnership": false,
+  "owner": {
+   "id": "41873920517",
+   "username": "your_handle",
+   "fullName": "Example Name",
+   "profilePicUrl": "https://cdn.example/media/1",
+   "isPrivate": false,
+   "isVerified": true,
+   "followerCount": 5200,
+   "followingCount": 80,
+   "postCount": 45
+  },
+  "coowners": null,
+  "location": null,
+  "isCarousel": false,
+  "isVideo": true,
+  "video": {
+   "id": "17893310482916407v",
+   "url": "https://cdn.example/media/2",
+   "width": 720,
+   "height": 1280,
+   "duration": 12.5,
+   "playCount": 4000
+  },
+  "image": {
+   "url": "https://cdn.example/media/3",
+   "width": 360,
+   "height": 639
+  },
+  "audio": null
+ },
+ "your_handle-TikTok": {
+  "id": "3706586826514733548",
+  "text": "Example caption 14 #ai #chatgpt #claude",
+  "textLanguage": "en",
+  "createTime": 1791237300,
+  "createTimeISO": "2026-10-05T21:55:00.000Z",
+  "isAd": false,
+  "webVideoUrl": "https://www.tiktok.com/@your_handle/video/3706586826514733548",
+  "diggCount": 6,
+  "shareCount": 8,
+  "playCount": 600,
+  "collectCount": 1,
+  "commentCount": 7,
+  "isSlideshow": false,
+  "isPinned": false,
+  "authorMeta": {
+   "id": "3137148688637962659",
+   "name": "your_handle",
+   "nickName": "Example Name",
+   "verified": false,
+   "fans": 900,
+   "video": 55
+  },
+  "videoMeta": {
+   "height": 1024,
+   "width": 576,
+   "duration": 60,
+   "coverUrl": "https://cdn.example/media/4",
+   "definition": "540p",
+   "format": "mp4"
+  },
+  "hashtags": [
+   {
+    "id": null,
+    "name": "ai",
+    "title": null,
+    "cover": null
+   },
+   {
+    "id": null,
+    "name": "chatgpt",
+    "title": null,
+    "cover": null
+   },
+   {
+    "id": null,
+    "name": "claude",
+    "title": null,
+    "cover": null
+   }
+  ]
+ },
+ "your_handle-YouTube": {
+  "title": "Example video title 16",
+  "translatedTitle": null,
+  "type": "shorts",
+  "id": "1HMKOphfhky",
+  "url": "https://www.youtube.com/shorts/1HMKOphfhky",
+  "thumbnailUrl": "https://cdn.example/media/5",
+  "viewCount": 60,
+  "date": "2026-10-02T05:50:00.000Z",
+  "likes": 3,
+  "location": null,
+  "channelName": "Studio ai",
+  "channelUrl": "https://www.youtube.com/channel/KVnCkx2mivEM35lLjLRl1c6_",
+  "channelUsername": "your_handle",
+  "collaborators": null,
+  "channelId": "KVnCkx2mivEM35lLjLRl1c6_",
+  "channelDescription": "Example channel description.\nContact: you@example.com",
+  "channelJoinedDate": "Mar 3, 2023",
+  "channelDescriptionLinks": [],
+  "channelLocation": null,
+  "channelAvatarUrl": "https://cdn.example/media/6",
+  "channelBannerUrl": "https://cdn.example/media/7",
+  "channelTotalVideos": 40,
+  "channelTotalViews": 25000,
+  "numberOfSubscribers": 150,
+  "isChannelVerified": false,
+  "inputChannelUrl": "https://www.youtube.com/@your_handle/shorts",
+  "isAgeRestricted": false,
+  "aboutChannelInfo": {
+   "channelDescription": "Example channel description.\nContact: you@example.com",
+   "channelJoinedDate": "Mar 3, 2023",
+   "channelDescriptionLinks": [],
+   "channelLocation": null,
+   "channelUsername": "your_handle",
+   "channelAvatarUrl": "https://cdn.example/media/8",
+   "channelBannerUrl": "https://cdn.example/media/9",
+   "channelTotalVideos": 40,
+   "channelTotalViews": 25000,
+   "numberOfSubscribers": 150,
+   "isChannelVerified": false,
+   "channelName": "Studio ai",
+   "channelUrl": "https://www.youtube.com/channel/KVnCkx2mivEM35lLjLRl1c6_",
+   "channelId": "KVnCkx2mivEM35lLjLRl1c6_",
+   "inputChannelUrl": "https://www.youtube.com/@your_handle/shorts",
+   "isAgeRestricted": false
+  },
+  "duration": "00:00:31",
+  "commentsCount": 2,
+  "text": "Example caption 17 #ai #infosec #claude #chatgpt #your_handle #shorts",
+  "translatedText": null,
+  "descriptionLinks": [
+   {
+    "url": "https://www.youtube.com/hashtag/ai",
+    "text": "#ai"
+   },
+   {
+    "url": "https://www.youtube.com/hashtag/cybersecurity",
+    "text": "Example caption 18 #infosec"
+   }
+  ],
+  "subtitles": null,
+  "aiVideoDescription": null,
+  "aiVideoSummary": null,
+  "order": 0,
+  "commentsTurnedOff": false,
+  "fromYTUrl": "https://www.youtube.com/@your_handle/shorts",
+  "isMonetized": null,
+  "hashtags": [
+   "#ai",
+   "#infosec"
+  ],
+  "isMembersOnly": false,
+  "input": "https://www.youtube.com/@your_handle/shorts",
+  "fromChannelListPage": "shorts",
+  "isPaidContent": false
+ }
+}

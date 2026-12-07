@@ -1,0 +1,10 @@
+{
+ "name": "studio-mcp",
+ "version": "0.1.0",
+ "private": true,
+ "description": "MCP server and CLI for the Content Studio agent API. No dependencies.",
+ "type": "module",
+ "engines": {"node": ">=22"},
+ "bin": {"studio-mcp": "bin/studio-mcp.mjs", "studio": "bin/studio.mjs"},
+ "scripts": {"test": "node --test \"test/*.test.mjs\"", "check": "node --check bin/studio-mcp.mjs && node --check bin/studio.mjs"}
+}

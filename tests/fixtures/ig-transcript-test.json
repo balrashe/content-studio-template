@@ -1,0 +1,58 @@
+[
+ {
+  "url": "https://www.instagram.com/p/DqEx4mPl9Kw/",
+  "text": "This is synthetic cue number 1 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 2 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 3 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 4 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 5 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 6 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 7 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 8 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 9 of the example transcript, written only so the tests have enough words to split into beats. This is synthetic cue number 10 of the example transcript, written only so the tests have enough words to split into beats.",
+  "segments": [
+   {
+    "start": 0,
+    "end": 4.34,
+    "text": "This is synthetic cue number 1 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 4.34,
+    "end": 8.08,
+    "text": "This is synthetic cue number 2 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 8.08,
+    "end": 11.18,
+    "text": "This is synthetic cue number 3 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 11.18,
+    "end": 15.08,
+    "text": "This is synthetic cue number 4 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 15.08,
+    "end": 19.06,
+    "text": "This is synthetic cue number 5 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 19.06,
+    "end": 23.18,
+    "text": "This is synthetic cue number 6 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 23.18,
+    "end": 28.02,
+    "text": "This is synthetic cue number 7 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 28.02,
+    "end": 32.82,
+    "text": "This is synthetic cue number 8 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 32.82,
+    "end": 37.02,
+    "text": "This is synthetic cue number 9 of the example transcript, written only so the tests have enough words to split into beats."
+   },
+   {
+    "start": 37.02,
+    "end": 41.7,
+    "text": "This is synthetic cue number 10 of the example transcript, written only so the tests have enough words to split into beats."
+   }
+  ]
+ }
+]

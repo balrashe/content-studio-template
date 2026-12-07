@@ -1,0 +1,125 @@
+{
+ "_about": "The one tool table for every agent client: the Worker's remote MCP (lib/agent-mcp.ts), the stdio MCP and CLI (mcp/src), and the Python SDK (sdk/python/content_studio/tools.json is a generated copy: run node mcp/scripts/sync-agent-tools.mjs). Values come from what app/api/agent/*/route.ts accepts; tests/agent-tools-parity.test.mjs fails when they drift. params[].send: query = sent as a query string, body = JSON body, client = applied by the client after the read (see shape). fallback = the route silently replaces an out-of-range value with the default, so clients must reject it instead of sending it.",
+ "version": 1,
+ "tools": [
+  {
+   "name": "what_should_i_record_today",
+   "title": "What should I record today",
+   "description": "The answer to \"what should I film today\". Returns up to 4 remake keepers from the competitor watchlist (about 3x outliers first), each with a keep/twist verdict, source URL, views vs that creator's median of 12 prior posts, a guessed drop-off line, the verbatim script (hook, proof, mechanism, CTA) and a teleprompter skeleton. Also the owner's own last 14 days and formats that underperform for the owner (avoid). Start here.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "brief"},
+   "cli": {"command": "record", "summary": "What to film next (brief)"},
+   "python": "brief",
+   "params": {
+    "days": {"type": "integer", "description": "Look-back window in days: 7, 14, 30 or 90.", "enum": [7, 14, 30, 90], "default": 14, "send": "query"},
+    "limit": {"type": "integer", "description": "Maximum keepers to return, 1 to 4.", "minimum": 1, "maximum": 4, "default": 4, "send": "query"}
+   }
+  },
+  {
+   "name": "account_audit",
+   "title": "Account audit",
+   "description": "Analytics across all of the owner's own posts and every competitor over a window, against the same number of days before it: totals and medians per platform and per account, trend, best and worst posts, hook-shape/format/CTA/length breakdown with multiples, posting cadence and gaps, a watchlist ranking per creator, and data coverage with reasons where numbers are missing.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "audit"},
+   "cli": {"command": "audit", "summary": "Performance audit"},
+   "python": "audit",
+   "params": {
+    "days": {"type": "integer", "description": "Window in days: 7, 14, 30, 60 or 90.", "enum": [7, 14, 30, 60, 90], "default": 30, "send": "query"},
+    "scope": {"type": "string", "description": "own = the owner's accounts, competitors = the watchlist, all = both.", "enum": ["own", "competitors", "all"], "default": "all", "send": "query"}
+   }
+  },
+  {
+   "name": "decode",
+   "title": "Decode winning formats",
+   "description": "Which repeatable video formats are winning on the watchlist: formats ranked by median views against the watchlist median, plus the top videos of the window with format, views and multiple vs the creator's own median, and outside viral videos. Use it to pick a format; use what_should_i_record_today to pick a video.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "decode"},
+   "cli": {"command": "decode", "summary": "What is winning in the niche"},
+   "python": "decode",
+   "params": {
+    "days": {"type": "integer", "description": "Window in days: 7, 14 or 30.", "enum": [7, 14, 30], "default": 7, "send": "query"},
+    "limit": {"type": "integer", "description": "How many top videos to return, 1 to 40.", "minimum": 1, "maximum": 40, "default": 12, "send": "client"},
+    "include_transcripts": {"type": "boolean", "description": "Include a spoken transcript excerpt (1200 characters) per video. Costs many tokens.", "default": false, "send": "client"}
+   },
+   "shape": [
+    {"op": "slice", "key": "videos", "by": "limit", "total": "videos_total"},
+    {"op": "omitRowKey", "key": "videos", "rowKey": "transcript", "unless": "include_transcripts"}
+   ]
+  },
+  {
+   "name": "hot_now",
+   "title": "Hot now",
+   "description": "What the niche is talking about right now: fast-climbing stories (Hacker News, Reddit, news, GitHub) scored for fit with the owner's niche, competitor posts blowing up against their usual, and viral videos. Stored data only, never triggers a refresh.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "hot"},
+   "cli": {"command": "hot", "summary": "Posts spiking now"},
+   "python": "hot",
+   "params": {
+    "limit": {"type": "integer", "description": "Maximum stories to return, 1 to 30.", "minimum": 1, "maximum": 30, "default": 10, "send": "query"}
+   },
+   "shape": [
+    {"op": "slice", "key": "items", "by": "limit"}
+   ]
+  },
+  {
+   "name": "own_posts",
+   "title": "The owner's own posts",
+   "description": "The owner's own recent posts across platforms, newest first, with views, likes, comments, shares, saves and the hook. A metric the platform never reported is null, not 0, and missing_reason says why.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "own"},
+   "cli": {"command": "own", "summary": "Your own posts"},
+   "python": "own",
+   "params": {
+    "days": {"type": "integer", "description": "Window in days: 7, 14, 30 or 90.", "enum": [7, 14, 30, 90], "default": 30, "send": "query"},
+    "limit": {"type": "integer", "description": "Maximum posts to return, 1 to 60.", "minimum": 1, "maximum": 60, "default": 20, "send": "client"}
+   },
+   "shape": [
+    {"op": "slice", "key": "posts", "by": "limit", "total": "total_posts"}
+   ]
+  },
+  {
+   "name": "competitors",
+   "title": "Competitor watchlist",
+   "description": "The competitor watchlist: each creator with platforms, post count and median views, ranked by median views. Optionally every tracked account with its tier, role and latest post time.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "competitors"},
+   "cli": {"command": "competitors", "summary": "Competitor watchlist"},
+   "python": "competitors",
+   "params": {
+    "include_accounts": {"type": "boolean", "description": "Also list every tracked account (can be long).", "default": false, "send": "client"}
+   },
+   "shape": [
+    {"op": "omitKey", "key": "accounts", "unless": "include_accounts"}
+   ]
+  },
+  {
+   "name": "film_list",
+   "title": "Film list",
+   "description": "The owner's film list (posts the owner saved to remake) with status and the source post for each row.",
+   "readOnly": true,
+   "rest": {"method": "GET", "path": "queue"},
+   "cli": {"command": "queue", "summary": "Show the film list"},
+   "python": "queue",
+   "params": {
+    "status": {"type": "string", "description": "Only rows with this status.", "enum": ["saved", "filming", "published", "removed"], "send": "client"}
+   },
+   "shape": [
+    {"op": "filterRows", "key": "queue", "rowKey": "status", "by": "status"}
+   ]
+  },
+  {
+   "name": "add_to_film_list",
+   "title": "Add to film list",
+   "description": "Save a competitor post to the owner's film list, or move it between saved, filming, published and removed. A write: it only works when the server has writes enabled, and refuses the owner's own posts, idea-only sources and paid partnerships. Use post ids from what_should_i_record_today.",
+   "readOnly": false,
+   "rest": {"method": "POST", "path": "queue"},
+   "cli": {"command": "queue add", "summary": "Save or move a post"},
+   "python": "queue_add",
+   "params": {
+    "post_id": {"type": "string", "description": "The post id, exactly as returned by another tool.", "maxLength": 200, "send": "body"},
+    "status": {"type": "string", "description": "New status.", "enum": ["saved", "filming", "published", "removed"], "default": "saved", "send": "body"}
+   },
+   "required": ["post_id"]
+  }
+ ]
+}

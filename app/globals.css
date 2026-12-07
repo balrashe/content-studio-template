@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../vendor/shadcn-tailwind-4.13.0.css";
+
+/* =============================================================================
+   Content Studio — one design system.
+
+   What is left here after the old dashboard shell was removed (2026-11): the
+   Tailwind and shadcn base that components/ui/sheet.tsx is built on, the root
+   tokens, and element defaults. Every workspace screen styles itself with the
+   paper tokens in app/paper-theme.css and its own `cw-` stylesheets.
+
+   Tokens below are the only source of truth. There is no second theme block
+   appended after the rules; a colour that is not in this block is either a
+   platform indicator hue (the only saturated colour in the product) or a bug.
+
+   Surfaces are pure black with near-black cards. Hierarchy is carried by white
+   at decreasing opacity rather than by separate greys, so every text pair has a
+   contrast ratio that can be read straight off the token name.
+
+   Text tones are opaque hexes, not rgba, because their contrast must hold on
+   every surface they land on rather than depend on what is behind them.
+   Hairlines stay rgba so they layer correctly on black and on cards.
+   ============================================================================= */
+:root{
+ color-scheme:dark;
+
+ /* Surfaces: black page, near-black cards, two raised steps for chips and hover */
+ --surface-0:#101113;
+ --surface-1:#191a1d;
+ --surface-2:#202125;
+ --surface-3:#28292d;
+ --surface-raised:#1c1c1c;
+
+ /* Text: white at decreasing weight. text-3 is the floor that still clears AA. */
+ --text-1:#ffffff;
+ --text-2:#a8a8a8;
+ --text-3:#a0a1a6;
+ --text-on-invert:#000000;
+
+ /* Lines. --line is decorative grouping; --line-control bounds real controls
+    and is deliberately brighter so it clears 3:1 for non-text contrast. */
+ --line:rgba(255,255,255,.10);
+ --line-2:rgba(255,255,255,.16);
+ --line-control:#666666;
+
+ /* The only saturated colours in the product. One per platform, nothing else. */
+ --platform-instagram:#b6a0ff;
+ --platform-tiktok:#6fd9c3;
+ --platform-youtube:#fb8e8e;
+ --platform-facebook:#7aa7ff;
+
+ /* The one warm accent, and the only new hue since the monochrome pass.
+    It is named --warm rather than --accent because --accent already belongs to
+    the shadcn surface contract lower down; overloading that name would repaint
+    every vendored hover state. Spend it only on: the primary metric line and
+    its area fill, the current-value badge, the active tab / nav / mode state,
+    and the focus ring. Anything else stays white-on-black.
+    #f97316 on #000 is 7.49:1, on --surface-1 7.06:1, so it clears AA as text
+    and clears 3:1 as a control. Black on #f97316 is 8.49:1, which is why the
+    active chips print black rather than white. --warm-deep is the version that
+    survives a light surface: 5.18:1 on white, where --warm itself is 2.80:1. */
+ --warm:#f97316;
+ --warm-tint:#fdba74;
+ --warm-deep:#c2410c;
+ --warm-soft:rgba(249,115,22,.13);
+ --warm-line:rgba(249,115,22,.42);
+ --warm-glow:rgba(249,115,22,.14);
+
+ /* Direction of change. Colour never carries the meaning on its own: every
+    delta pill also prints an arrow glyph and a + or - sign.
+    --up / --down are for the dark surfaces, --up-ink / --down-ink for the one
+    inverted card, where the bright pair would drop to 1.7:1. */
+ --up:#4ade80;--up-soft:rgba(74,222,128,.12);--up-line:rgba(74,222,128,.32);
+ --down:#f87171;--down-soft:rgba(248,113,113,.12);--down-line:rgba(248,113,113,.30);
+ --up-ink:#166534;--down-ink:#b91c1c;
+
+ /* One easing curve for every entrance and lift in the product. */
+ --ease-out:cubic-bezier(.22,.61,.36,1);
+
+ /* Type scale. Eight steps, 12px floor, no value between them. */
+ --text-xs:12px;
+ --text-sm:13px;
+ --text-md:14px;
+ --text-lg:16px;
+ --text-xl:20px;
+ --text-2xl:24px;
+ --text-3xl:32px;
+ --text-4xl:52px;
+
+ /* Interactive sizing. 40px is the floor, 44px where a row can carry it. */
+ --control-h:40px;
+ --control-h-lg:44px;
+
+ --shell-pad:32px;
+
+ /* shadcn contract. Every vendored component reads through these. */
+ --background:var(--surface-0);--foreground:var(--text-1);
+ --card:var(--surface-1);--card-foreground:var(--text-1);
+ --popover:var(--surface-1);--popover-foreground:var(--text-1);
+ --primary:#ffffff;--primary-foreground:#000000;
+ --secondary:#141414;--secondary-foreground:var(--text-1);
+ --muted:var(--surface-2);--muted-foreground:var(--text-2);
+ --accent:var(--surface-3);--accent-foreground:var(--text-1);
+ --destructive:#ffffff;
+ --border:var(--line);--input:var(--line-control);--ring:#ffffff;
+ --chart-1:#ffffff;--chart-2:var(--platform-instagram);--chart-3:var(--platform-tiktok);--chart-4:var(--platform-youtube);--chart-5:var(--platform-facebook);
+ --radius:.625rem;
+ --sidebar:var(--surface-0);--sidebar-foreground:var(--text-2);
+ --sidebar-primary:#ffffff;--sidebar-primary-foreground:#000000;
+ --sidebar-accent:var(--surface-3);--sidebar-accent-foreground:var(--text-1);
+ --sidebar-border:var(--line);--sidebar-ring:#ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+/* --- Base ------------------------------------------------------------------ */
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-0);color:var(--text-1);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:var(--text-md);line-height:1.55;-webkit-font-smoothing:antialiased}
+button,a,input,textarea,select{touch-action:manipulation}
+button,a{transition:background .15s ease,color .15s ease,border-color .15s ease,transform .09s ease}
+button{cursor:pointer;font:inherit}
+button:disabled{opacity:.5;cursor:wait}
+a{text-decoration:none;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:var(--text-3xl);font-weight:600;letter-spacing:-.9px;line-height:1.18;text-wrap:balance}
+h2{font-size:var(--text-lg);font-weight:600;letter-spacing:-.2px}
+h2,h3,p{text-wrap:pretty}
+
+/* One focus rule, one colour, everywhere. The warm accent reads 7.49:1 on the
+   page and 7.06:1 on a card, well clear of the 3:1 a focus indicator needs, and
+   it is the same colour the chart and the active tab use, so focus reads as part
+   of the system rather than as a stray outline.
+   Scoped to things a keyboard actually lands on, so a programmatically focused
+   dialog body does not draw a ring around the whole panel. */
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
+select:focus-visible,summary:focus-visible,label:focus-visible,[role=button]:focus-visible,
+[role=tab]:focus-visible,[role=combobox]:focus-visible,[role=switch]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+@media(max-width:767px){h1{font-size:var(--text-2xl);letter-spacing:-.7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+summary{cursor:pointer;min-height:40px;align-content:center}
+summary:focus-visible{outline:2px solid var(--warm);outline-offset:3px}

@@ -1,0 +1,31 @@
+/* Niche feedback: the "Your call" control on rows, and the panel on Decode. Workspace tokens only (app/paper-theme.css). */
+.nm-panel{padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.nm-panel section{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.nm-h{margin:0;font-size:14px;font-weight:700;color:var(--text-1)}
+.nm-note{margin:0;font-size:13px;color:var(--text-2);max-width:90ch;line-height:1.5}
+.nm-big{margin:0;font-size:16px;font-weight:600;color:var(--text-1);line-height:1.4;max-width:90ch}
+.nm-muted{font-weight:400;font-size:14px;color:var(--text-2)}
+.nm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.nm-row{display:flex;gap:10px 16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1)}
+.nm-who{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 260px;font-size:13px}
+.nm-who small{font-size:12px;color:var(--text-2)}
+.nm-caption{color:var(--text-1);overflow-wrap:anywhere}
+.nm-inline,.nm-pop{display:flex;flex-direction:column;gap:6px}
+.nm-group{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nm-scope{font-size:12px;color:var(--text-2);min-width:96px}
+.nm-btn[aria-pressed="true"].nm-in{background:#e6f2e4;border-color:#6aa268;color:#1f4a1d}
+.nm-btn[aria-pressed="true"].nm-out{background:#f8e1e6;border-color:#c46a82;color:#7a1f3a}
+.nm-pill{display:inline-block;font-size:11.5px;padding:3px 8px;border-radius:4px;font-weight:600}
+.nm-pill-in{background:#e6f2e4;color:#1f4a1d}
+.nm-pill-out{background:#f8e1e6;color:#7a1f3a}
+.nm-menu{position:relative;display:inline-block}
+.nm-menu>summary{list-style:none;cursor:pointer;white-space:nowrap}
+.nm-menu>summary::-webkit-details-marker{display:none}
+.nm-menu>summary::after{content:" ▾";font-size:10px}
+/* Opens in place, not as a floating layer: the tables it sits in scroll sideways and would clip a popover. */
+.nm-pop{margin-top:6px;min-width:250px;padding:10px;background:var(--surface-1);border:1px solid var(--line-control);border-radius:8px}
+.nm-cut{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nm-cut label{font-size:13px;font-weight:600;min-width:80px}
+.nm-cut input[type=range]{flex:1 1 200px;min-width:160px;accent-color:var(--text-1)}
+.nm-btn:focus-visible,.nm-menu>summary:focus-visible,.nm-cut input:focus-visible{outline:2px solid var(--text-1);outline-offset:2px}
+.nm-missed{margin-top:6px}.nm-missed>summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}.nm-missed .nm-list{margin-top:8px}

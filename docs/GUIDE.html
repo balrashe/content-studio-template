@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Studio: Setup Guide</title>
+<style>
+  :root{--ink:#1d2430;--muted:#5b6575;--line:#d9dee6;--bg:#ffffff;--soft:#f4f6f9;--accent:#1f4fd6;--warn:#8a5a00;--warnbg:#fff6e0;--todo:#a31d4b;--todobg:#fdeaf1;--ok:#1b6b3a;--okbg:#e8f6ee}
+  *{box-sizing:border-box}
+  html{font-size:16px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:780px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:2.1rem;line-height:1.15;margin:0 0 .3em}
+  h2{font-size:1.55rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:2px solid var(--ink);break-after:avoid}
+  h3{font-size:1.15rem;margin:1.6em 0 .4em;break-after:avoid}
+  p{margin:.6em 0}
+  ol,ul{padding-left:1.4em}
+  li{margin:.3em 0}
+  code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+  code{background:var(--soft);padding:.1em .35em;border-radius:4px}
+  pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;break-inside:avoid}
+  pre code{background:none;padding:0}
+  .btn{font-weight:600;background:#eef1f6;border:1px solid var(--line);border-radius:4px;padding:0 .35em;white-space:nowrap}
+  .sub{color:var(--muted);font-size:1.05rem;margin-bottom:1.4em}
+  .box{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;margin:1em 0;border-radius:0 6px 6px 0;break-inside:avoid}
+  .box.warn{border-color:var(--warn);background:var(--warnbg)}
+  .box.ok{border-color:var(--ok);background:var(--okbg)}
+  .box strong:first-child{display:block;margin-bottom:.2em}
+  .todo{display:block;border:1px dashed var(--todo);background:var(--todobg);color:var(--todo);padding:8px 12px;margin:1em 0;border-radius:6px;font-size:.92rem;break-inside:avoid}
+  .todo b{letter-spacing:.02em}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;break-inside:avoid}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:var(--soft)}
+  figure{margin:1.2em 0;break-inside:avoid}
+  figure svg{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+  figcaption{font-size:.88rem;color:var(--muted);margin-top:.35em}
+  .shot{border:1px dashed var(--muted);background:var(--soft);color:var(--muted);padding:26px 14px;text-align:center;border-radius:6px;font-size:.92rem;break-inside:avoid}
+  .src{font-size:.82rem;color:var(--muted)}
+  .src a{color:var(--muted)}
+  a{color:var(--accent)}
+  nav.toc{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px 18px;margin:1.4em 0}
+  nav.toc ol{margin:.3em 0}
+  .draft{display:inline-block;background:var(--todobg);color:var(--todo);border:1px solid var(--todo);border-radius:4px;padding:0 .5em;font-size:.8rem;font-weight:700;vertical-align:middle}
+  @media (max-width:600px){main{padding:20px 16px 60px}h1{font-size:1.7rem}}
+  @page{size:A4;margin:18mm 16mm}
+  @media print{
+    html{font-size:10.5pt}
+    main{max-width:none;padding:0}
+    a{color:inherit;text-decoration:none}
+    h2{break-before:page}
+    h2:first-of-type{break-before:auto}
+    pre{font-size:8.5pt}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Content Studio</h1>
+<p class="sub">A private dashboard that collects your own posts and a list of competitors, shows what is working, and lets Claude Code or Codex read it for you. This guide takes you from the zip file to a running dashboard.</p>
+
+<div class="box"><strong>About the pictures</strong>
+This guide uses simple drawings. They are labelled "Illustration". They show where to click, not how the live site looks. Each step also names the exact buttons and fields in words, and links to the public page, so you can follow it without the picture. No picture in this guide shows an account, a name or a key.</div>
+
+<nav class="toc"><strong>Contents</strong>
+<ol>
+<li><a href="#s1">What you are getting and what it costs to run</a></li>
+<li><a href="#s2">Before you start</a></li>
+<li><a href="#s3">Open the zip and run the setup prompt</a></li>
+<li><a href="#s4">Apify: collect the posts</a></li>
+<li><a href="#s5">Your accounts and your competitor list</a></li>
+<li><a href="#s6">Cloudflare: database, protection, secrets, deploy</a></li>
+<li><a href="#s7">Optional: Jev labelling and the paid switches</a></li>
+<li><a href="#s8">Connect Claude Code and Codex to your dashboard</a></li>
+<li><a href="#s9">Change anything you do not like</a></li>
+<li><a href="#s10">Keep your keys safe</a></li>
+<li><a href="#s11">Troubleshooting</a></li>
+<li><a href="#src">Where the facts in this guide come from</a></li>
+</ol></nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s1">1. What you are getting and what it costs to run</h2>
+
+<p><strong>Content Studio</strong> is a dashboard for one person (you). It does four things:</p>
+<ul>
+<li>It collects your own posts from Instagram, TikTok and YouTube.</li>
+<li>It collects posts from a list of competitor accounts you choose.</li>
+<li>It shows which posts did far better than normal (outliers), which themes repeat, and which posts are worth remaking.</li>
+<li>It offers a small connector so Claude Code and Codex can ask the dashboard questions, such as "what should I record today?".</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 740 190" role="img" aria-label="Illustration of how data flows from Apify to the dashboard to Claude Code and Codex">
+  <style>
+    .b{fill:#f4f6f9;stroke:#1d2430;stroke-width:1.5}
+    .t{font:600 14px -apple-system,Helvetica,Arial,sans-serif;fill:#1d2430}
+    .s{font:12px -apple-system,Helvetica,Arial,sans-serif;fill:#5b6575}
+    .a{stroke:#1f4fd6;stroke-width:2;fill:none;marker-end:url(#ar)}
+  </style>
+  <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f4fd6"/></marker></defs>
+  <rect class="b" x="10" y="50" width="150" height="80" rx="8"/><text class="t" x="85" y="86" text-anchor="middle">Apify</text><text class="s" x="85" y="106" text-anchor="middle">saved tasks scrape</text><text class="s" x="85" y="121" text-anchor="middle">on a daily schedule</text>
+  <rect class="b" x="205" y="50" width="150" height="80" rx="8"/><text class="t" x="280" y="86" text-anchor="middle">Cloudflare</text><text class="s" x="280" y="106" text-anchor="middle">Worker + D1 database</text><text class="s" x="280" y="121" text-anchor="middle">reads the finished runs</text>
+  <rect class="b" x="400" y="50" width="150" height="80" rx="8"/><text class="t" x="475" y="86" text-anchor="middle">Your dashboard</text><text class="s" x="475" y="106" text-anchor="middle">a web page, behind</text><text class="s" x="475" y="121" text-anchor="middle">your own login</text>
+  <rect class="b" x="595" y="50" width="135" height="80" rx="8"/><text class="t" x="662" y="86" text-anchor="middle">Claude / Codex</text><text class="s" x="662" y="106" text-anchor="middle">ask questions</text><text class="s" x="662" y="121" text-anchor="middle">through the connector</text>
+  <path class="a" d="M162,90 L203,90"/><path class="a" d="M357,90 L398,90"/><path class="a" d="M552,90 L593,90"/>
+  <text class="s" x="10" y="25">Illustration, not a screenshot. Optional: Jev (TypeSafe) adds labels to each post.</text>
+</svg>
+<figcaption>How the pieces fit. The dashboard only <em>reads</em> what Apify already collected, so opening it never costs money.</figcaption>
+</figure>
+
+<h3>What it costs to run</h3>
+<p>Every figure below was read from the provider's public pages on 24 November 2026. Prices change, so open the pages in the last section before you rely on them.</p>
+<table>
+<tr><th>Service</th><th>What for</th><th>What you pay</th></tr>
+<tr><td>Apify</td><td>Collecting posts</td><td>Free plan: $0 a month with $5 of prepaid usage. Starter: $19 a month with $19 of usage. Collection itself is charged per post: Instagram scraper about $0.0005 a post, YouTube scraper about $0.004 a video, TikTok profile scraper between about $0.001 and $0.005 a video (the actor page shows two different figures, check it).</td></tr>
+<tr><td>Cloudflare Workers</td><td>Runs the dashboard</td><td>Free plan: $0, but 10 ms of CPU per request. Workers Paid: $5 a month minimum. The template's setup notes say the free tier is enough to start. If a page shows Cloudflare error 1102 (the Worker used too much CPU) again and again, move to the paid plan.</td></tr>
+<tr><td>Cloudflare D1</td><td>The database</td><td>Free plan: 5 GB, 5 million rows read and 100,000 rows written a day. More than enough for one person.</td></tr>
+<tr><td>Cloudflare Zero Trust (Access)</td><td>The login in front of the dashboard</td><td>Free for up to 50 users. You are the only user.</td></tr>
+<tr><td>TypeSafe (Jev)</td><td>Optional labels</td><td>Charged per call, a fraction of a cent each (the template estimates about $0.00002 for a text question). TypeSafe's public docs do not list a price, so check your TypeSafe account.</td></tr>
+<tr><td>Claude Haiku (Anthropic)</td><td>Optional helper for the "New formats" page</td><td>About $0.0005 a call. Leave the key out and the page still works without it.</td></tr>
+</table>
+
+<div class="box ok"><strong>A worked example (made-up numbers)</strong>
+You track 8 competitors and they post about 3 new Instagram reels a day between them. That is about 24 posts a day, roughly 720 a month. At $0.0005 a post that is about $0.36 a month for Instagram. Add your own accounts and TikTok and a normal month is a few dollars, not tens. Section 4 shows how to cap it.</div>
+
+<div class="box warn"><strong>Free Apify plan limit to know about</strong>
+The Instagram scraper's public page says the Free plan is limited to 5 runs a month and 10 items per run. A daily schedule needs a paid Apify plan (Starter) or a different actor. Check the limit on the actor page before you schedule anything.</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s2">2. Before you start</h2>
+<p>You need accounts and three tools. All the accounts have a free way to start. Use a password manager for every key you create (1Password, Bitwarden or the one built into your browser).</p>
+
+<h3>Accounts</h3>
+<table>
+<tr><th>Account</th><th>Needed?</th><th>Where</th></tr>
+<tr><td>Apify</td><td>Yes</td><td>apify.com</td></tr>
+<tr><td>Cloudflare</td><td>Yes</td><td>dash.cloudflare.com/sign-up</td></tr>
+<tr><td>TypeSafe</td><td>Optional (Jev labels)</td><td>console.typesafe.ai</td></tr>
+<tr><td>Claude Code <em>or</em> Codex</td><td>Yes, at least one</td><td>You use it to run the setup</td></tr>
+<tr><td>A GitHub account</td><td>No</td><td>Not required by this guide</td></tr>
+</table>
+
+<h3>Tools on your computer</h3>
+<ol>
+<li><strong>Node.js 22.18 or newer.</strong> The project requires it. Check with <code>node --version</code>. If it is older, install the current LTS from nodejs.org.</li>
+<li><strong>git.</strong> The project uses it to keep a safe history of your changes, and the deploy step checks it. Check with <code>git --version</code>.</li>
+<li><strong>Claude Code or Codex CLI.</strong> This is the assistant that follows the setup prompt for you.</li>
+<li><strong>A terminal.</strong> On Mac open <em>Terminal</em>. On Windows use <em>PowerShell</em>.</li>
+</ol>
+<p>You do <em>not</em> need to know how to code. You do need to copy and paste carefully and never share a key in a chat, an email or a screenshot.</p>
+
+<!-- ============================================================ 3 -->
+<h2 id="s3">3. Open the zip and run the setup prompt</h2>
+<ol>
+<li>Unzip the file you were given. You get a folder called <code>content-studio-template</code>.</li>
+<li>Move the folder somewhere permanent, for example your Documents folder. Do not leave it in Downloads.</li>
+<li>Open your terminal and go into the folder. Type <code>cd</code> followed by a space, drag the folder onto the terminal window, press <kbd>Enter</kbd>.</li>
+<li>Start your assistant:
+<pre><code># Claude Code
+claude
+
+# or Codex
+codex</code></pre></li>
+<li>The folder holds <code>AGENTS.md</code>, the rules of the project. Codex reads it by itself. Claude Code reads <code>CLAUDE.md</code>, which imports <code>AGENTS.md</code>, so both assistants follow the same rules.</li>
+<li>Open <code>PROMPTS.md</code> in the folder. Copy the prompt called <strong>1. First-time setup</strong> (it is printed below) and paste it into the assistant. Press <kbd>Enter</kbd>.</li>
+</ol>
+
+<h3>The setup prompt</h3>
+<pre><code>Read AGENTS.md, README.md and docs/SETUP.md first. Set this project up on my machine so it runs
+locally with an empty database. Run npm ci, copy .dev.vars.example to .dev.vars, run npm run db:init,
+then npm run check, npm run test:logic and npm run build, one at a time, and show me the real
+output. Start the dev server and tell me whether the home page loads. Do not create Apify tasks,
+do not deploy, do not turn on any paid switch, and do not call any external service. Do not ask me
+to paste secrets into this chat. When you finish, list what I still have to do myself (Apify token,
+Cloudflare account) in order.</code></pre>
+
+<h3>What you should see</h3>
+<ul>
+<li>The assistant installs the packages, makes your private settings file <code>.dev.vars</code>, builds an empty local database, and runs three checks: <code>npm run check</code>, <code>npm run test:logic</code> and <code>npm run build</code>. Each must pass. It shows you the real output.</li>
+<li>It starts the dashboard on your own computer at <code>http://localhost:5173</code>. The page loads <strong>empty</strong> and tells you what is missing. That is correct. Nothing is collected yet.</li>
+<li>It does not create Apify tasks, deploy, turn on a paid switch or call any outside service. It does not ask you to paste a key into the chat.</li>
+<li>At the end it lists what you still have to do yourself: your Apify token and your Cloudflare account. Sections 4 to 6 cover them.</li>
+</ul>
+
+<h3>Doing it by hand instead</h3>
+<p>You need Node 22.18 or newer and git. These four commands do the same thing:</p>
+<pre><code>npm ci                      # install dependencies
+cp .dev.vars.example .dev.vars    # settings the dashboard reads on your computer
+npm run db:init             # create the local database and apply migrations
+npm run dev                 # open http://localhost:5173</code></pre>
+<p>Later, when you deploy, you also need a second copy of the same file under the name <code>.env.local</code>. The helper scripts (<code>npm run deploy:secrets</code>, <code>npm run sync:hosted</code>) read <code>.env.local</code>, and the local dashboard reads <code>.dev.vars</code>. Both use the same <code>NAME=value</code> lines and both are ignored by git. You make it in section 4.3.</p>
+<p>Your local data lives in the folder <code>.wrangler/state/v3/d1</code>. Delete that folder to start over.</p>
+
+<div class="box"><strong>Everything in the template is made-up example data</strong>
+The accounts <code>your_handle</code> and <code>example_creator_one</code> to <code>example_creator_four</code> are fake. Section 5 replaces them with yours.</div>
+
+<div class="box"><strong>How Codex finds its instructions</strong>
+Codex reads <code>AGENTS.md</code> at the start of every run. It looks in <code>~/.codex</code> first, then in each folder from the project root down to the folder you are in, and it stops after 32 KiB of text. To check that it loaded, ask: <em>"Summarize the current instructions."</em> Restart Codex after you change an instruction file.</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s4">4. Apify: collect the posts</h2>
+<p>Apify is the service that visits Instagram, TikTok and YouTube for you. You set up small saved jobs called <strong>tasks</strong>. Each task runs a ready-made scraper (an <strong>actor</strong>) on a schedule. The dashboard then reads the finished results. The dashboard never starts a scrape on its own schedule, so a dashboard visit is free.</p>
+
+<h3>4.1 Make an account</h3>
+<ol>
+<li>Go to <code>apify.com</code> and click <span class="btn">Sign up</span>. Use an email and password or Google.</li>
+<li>Verify your email.</li>
+<li>Choose the plan. Start on <strong>Free</strong> ($5 of usage a month) to test. Move to <strong>Starter</strong> ($19 a month) before you schedule daily runs on Instagram.</li>
+</ol>
+<p class="src">Public page: <a href="https://apify.com">apify.com</a>. Plans and prices: <a href="https://apify.com/pricing">apify.com/pricing</a>.</p>
+
+<h3>4.2 Make a personal API token</h3>
+<p>The token is the key that lets your dashboard read your Apify results. Treat it like a password.</p>
+<ol>
+<li>Sign in at <code>console.apify.com</code>.</li>
+<li>Open <span class="btn">Settings</span>, then <span class="btn">API &amp; Integrations</span>.</li>
+<li>In the <strong>Personal API tokens</strong> section click <span class="btn">Create a new token</span>.</li>
+<li>Type a description, for example <code>content-studio</code>.</li>
+<li>Leave the permissions on the default (<strong>Unscoped</strong>), or turn on <strong>Limit token permissions</strong> if you know how. A scoped token needs permission to read your tasks, runs and datasets, and to edit task input. Start with unscoped.</li>
+<li>Click <span class="btn">Create</span>.</li>
+<li>Copy the token now. Apify shows it only once. Paste it into your password manager.</li>
+<li>Click <span class="btn">Done</span>.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 740 250" role="img" aria-label="Illustration of the Apify Settings, API and Integrations page with a Create a new token button">
+  <style>
+    .f{fill:#fff;stroke:#9aa4b2;stroke-width:1}
+    .side{fill:#f4f6f9;stroke:#9aa4b2}
+    .tx{font:13px -apple-system,Helvetica,Arial,sans-serif;fill:#1d2430}
+    .ts{font:11px -apple-system,Helvetica,Arial,sans-serif;fill:#5b6575}
+    .hl{fill:#fff6e0;stroke:#8a5a00;stroke-width:2}
+    .n{fill:#1f4fd6}
+    .nt{font:700 12px -apple-system,Helvetica,Arial,sans-serif;fill:#fff}
+  </style>
+  <rect class="f" x="5" y="5" width="730" height="240" rx="8"/>
+  <rect class="side" x="5" y="5" width="150" height="240" rx="8"/>
+  <text class="tx" x="20" y="40">Store</text><text class="tx" x="20" y="68">Actors</text><text class="tx" x="20" y="96">Schedules</text><text class="tx" x="20" y="124">Billing</text>
+  <rect class="hl" x="14" y="150" width="132" height="28" rx="4"/><text class="tx" x="24" y="169">Settings</text>
+  <text class="ts" x="30" y="198">API &amp; Integrations</text>
+  <circle class="n" cx="167" cy="164" r="11"/><text class="nt" x="163" y="168">1</text>
+  <text class="tx" x="180" y="40" font-weight="700">API &amp; Integrations</text>
+  <text class="ts" x="180" y="62">Personal API tokens</text>
+  <rect class="f" x="180" y="74" width="530" height="44" rx="4"/>
+  <text class="ts" x="192" y="94">description  .  token shown masked  .  last used  .  expires</text>
+  <text class="ts" x="192" y="110">(you can never see an existing token again)</text>
+  <rect class="hl" x="180" y="136" width="170" height="34" rx="6"/><text class="tx" x="196" y="158" font-weight="700">Create a new token</text>
+  <circle class="n" cx="366" cy="153" r="11"/><text class="nt" x="362" y="157">2</text>
+  <text class="ts" x="180" y="205">Token text is shown once after you create it. It will look like:  apify_api_XXXXXXXXXXXXXXXX</text>
+  <text class="ts" x="180" y="226">Illustration, not a screenshot.</text>
+</svg>
+<figcaption>Illustration. (1) Settings, then API &amp; Integrations. (2) Create a new token. The token in the picture is a placeholder.</figcaption>
+</figure>
+<p class="src">Apify's own steps for tokens: <a href="https://docs.apify.com/platform/integrations/api">docs.apify.com/platform/integrations/api</a>. The page address of the token screen is <code>console.apify.com/settings/integrations</code>. A token cannot be shown again after you close the box, so never take a screenshot of it.</p>
+
+<h3>4.3 Where the token goes</h3>
+<p>The token goes in one place: a private file on your computer, and later a secret on Cloudflare. It never goes in a chat, in a screenshot or in the zip.</p>
+<ol>
+<li>In the project folder you already made <code>.dev.vars</code> in section 3. Make a second copy of the example under the name <code>.env.local</code>, for the helper scripts and the deploy step. <code>-n</code> means "do not overwrite", so it is safe to run twice:
+<pre><code>cp -n .dev.vars.example .env.local</code></pre></li>
+<li>Open <code>.dev.vars</code> in a text editor. Find the line that says <code>APIFY_TOKEN=</code> and paste your token after the equals sign, so it reads like this:
+<pre><code>APIFY_TOKEN="apify_api_XXXXXXXXXXXXXXXX"</code></pre></li>
+<li>Do the same in <code>.env.local</code>. The first file is read by the dashboard on your computer. The second is read by the deploy step that sends your secrets to Cloudflare.</li>
+<li>Save both files. Git ignores them (the project's <code>.gitignore</code> lists <code>.dev.vars</code> and <code>.env.*</code>), so they are never uploaded by mistake.</li>
+</ol>
+<div class="box warn"><strong>Do this yourself</strong>
+Paste the token into the file with your own hands. Do not paste it into the assistant's chat, even to "help" it. The assistant only needs to know the file is filled in.</div>
+
+<h3>4.4 The saved tasks the app expects</h3>
+<p>The dashboard looks for these tasks. You create each one in Apify as a <strong>saved task</strong>, then give the dashboard its ID (section 4.6). Make only the ones you need. A platform with no task ID is skipped.</p>
+
+<table>
+<tr><th>Task ID variable</th><th>Actor</th><th>What goes in the task input</th><th>Date field</th><th>Schedule</th></tr>
+<tr><td><code>APIFY_TASK_IG_OWN</code></td><td><code>apidojo/instagram-scraper</code></td><td><code>startUrls</code>: your profile URL. About 30 items.</td><td><code>until</code></td><td>Daily</td></tr>
+<tr><td><code>APIFY_TASK_TT_OWN</code></td><td><code>clockworks/tiktok-profile-scraper</code></td><td><code>profiles</code>: your handle. <code>resultsPerPage</code> about 30.</td><td><code>oldestPostDateUnified</code></td><td>Daily</td></tr>
+<tr><td><code>APIFY_TASK_YT_OWN</code></td><td><code>streamers/youtube-scraper</code></td><td><code>startUrls</code>: the Shorts tab of your channel. About 40 Shorts.</td><td><code>oldestPostDate</code></td><td>Daily</td></tr>
+<tr><td><code>APIFY_TASK_FB_OWN</code></td><td>A Facebook posts scraper whose output has <code>postId</code>, <code>pageName</code> and <code>time</code></td><td>Your page URL</td><td>(see the actor)</td><td>Daily, optional. Ships switched off.</td></tr>
+<tr><td><code>APIFY_TASK_IG_COMPETITORS</code></td><td><code>apidojo/instagram-scraper</code></td><td><code>startUrls</code>: every tier 1 competitor profile. <code>maxItems</code> about 10 times the number of profiles.</td><td><code>until</code></td><td>Daily</td></tr>
+<tr><td><code>APIFY_TASK_IG_COMPETITORS_WEEKLY</code></td><td><code>apidojo/instagram-scraper</code></td><td>The tier 2 profiles</td><td><code>until</code></td><td>Weekly</td></tr>
+<tr><td><code>APIFY_TASK_TT_COMPETITORS</code></td><td><code>clockworks/tiktok-profile-scraper</code></td><td><code>profiles</code>: the tier 1 handles</td><td><code>oldestPostDateUnified</code></td><td>Daily</td></tr>
+<tr><td><code>APIFY_TASK_TT_COMPETITORS_WEEKLY</code></td><td><code>clockworks/tiktok-profile-scraper</code></td><td><code>profiles</code>: the tier 2 handles</td><td><code>oldestPostDateUnified</code></td><td>Weekly</td></tr>
+</table>
+<p>The weekly pair is for a second tier of competitors you only need to check once a week. If you do not want it, skip those two tasks and ask the assistant to remove the tier 2 accounts (section 5).</p>
+<p>Use these exact actors. The dashboard reads each actor's output by field names (Instagram <code>owner.username</code>, <code>createdAt</code>, <code>video.playCount</code>; TikTok <code>authorMeta.name</code>, <code>createTimeISO</code>, <code>playCount</code>; YouTube <code>channelUsername</code>, <code>date</code>, <code>viewCount</code>). If you choose a different actor, its output names must match the <code>fields</code> map in <code>config/sources.json</code>. Change that map, never the normalizer.</p>
+
+<div class="box warn"><strong>The date field is required</strong>
+Each morning the dashboard rewrites every task's date window (for example "last day" for competitors, "last 3 days" for you). It does this by editing whichever date field in the table is already in the task's input. If the field is missing, that task is skipped and the dashboard reports "Task input has no date field". Always include the date field when you create the task, even with a placeholder like <code>"3 days"</code>.</div>
+
+<h3>4.5 Create one task (example: competitors on Instagram)</h3>
+<ol>
+<li>In Apify Console open <strong>Apify Store</strong> and search for <code>apidojo/instagram-scraper</code>. Open the actor.</li>
+<li>Open its <span class="btn">Input</span> tab. Fill in:
+<table>
+<tr><th>Field</th><th>What to enter</th></tr>
+<tr><td><code>startUrls</code></td><td>One profile URL per line, for example <code>https://www.instagram.com/example_creator_one/</code> and <code>https://www.instagram.com/example_creator_two/</code> (use real competitors, not these made-up ones)</td></tr>
+<tr><td><code>until</code></td><td><code>1 days</code>. The actor accepts a date like <code>2026-01-31</code> or a relative value like <code>7 days</code>. It returns posts newer than that.</td></tr>
+<tr><td><code>maxItems</code></td><td>The most posts one run may return in total. For two profiles use about <code>20</code> (10 times the number of profiles). This is your safety limit on cost. The dashboard resets it each morning to its own cap times the number of profiles.</td></tr>
+</table></li>
+<li>In the top right of the actor page click <span class="btn">Save as a new task</span>.</li>
+<li>Name the task, for example <code>competitors-instagram</code>. The name must be 3 to 63 characters.</li>
+<li>Click <span class="btn">Start</span> once, to test it. A test run costs a few cents at most with <code>maxItems</code> set low. Wait for the status to show <strong>Succeeded</strong>, then open the <span class="btn">Output</span> tab to see the posts.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 740 280" role="img" aria-label="Illustration of an Apify actor input form with made-up example profiles">
+  <style>
+    .f{fill:#fff;stroke:#9aa4b2;stroke-width:1}
+    .tx{font:13px -apple-system,Helvetica,Arial,sans-serif;fill:#1d2430}
+    .ts{font:11px ui-monospace,Menlo,monospace;fill:#1d2430}
+    .tm{font:11px -apple-system,Helvetica,Arial,sans-serif;fill:#5b6575}
+    .hl{fill:#fff6e0;stroke:#8a5a00;stroke-width:2}
+    .n{fill:#1f4fd6}.nt{font:700 12px -apple-system,Helvetica,Arial,sans-serif;fill:#fff}
+  </style>
+  <rect class="f" x="5" y="5" width="730" height="270" rx="8"/>
+  <text class="tx" x="20" y="32" font-weight="700">apidojo/instagram-scraper</text>
+  <rect class="hl" x="540" y="14" width="180" height="28" rx="5"/><text class="tx" x="556" y="33">Save as a new task</text>
+  <circle class="n" cx="530" cy="28" r="11"/><text class="nt" x="526" y="32">3</text>
+  <text class="tm" x="20" y="64">Input   .   Run options   .   Output</text>
+  <text class="tx" x="20" y="92">startUrls</text>
+  <rect class="f" x="20" y="100" width="420" height="52" rx="4"/>
+  <text class="ts" x="30" y="120">https://www.instagram.com/example_creator_one/</text>
+  <text class="ts" x="30" y="140">https://www.instagram.com/example_creator_two/</text>
+  <circle class="n" cx="458" cy="126" r="11"/><text class="nt" x="454" y="130">1</text>
+  <text class="tx" x="20" y="180">until</text><rect class="f" x="20" y="188" width="170" height="28" rx="4"/><text class="ts" x="30" y="207">1 days</text>
+  <text class="tx" x="240" y="180">maxItems</text><rect class="f" x="240" y="188" width="170" height="28" rx="4"/><text class="ts" x="250" y="207">30</text>
+  <circle class="n" cx="212" cy="202" r="11"/><text class="nt" x="208" y="206">2</text>
+  <text class="tm" x="20" y="250">Illustration, not a screenshot. The profiles are made up. Do not click Save as a new task until your real list is in.</text>
+</svg>
+<figcaption>Illustration. (1) The list of profiles. (2) The date filter and the cost ceiling. (3) Save as a new task.</figcaption>
+</figure>
+<p class="src">The actor's public pages show the same Input tab to everyone: <a href="https://apify.com/apidojo/instagram-scraper">apidojo/instagram-scraper</a>, <a href="https://apify.com/clockworks/tiktok-profile-scraper">clockworks/tiktok-profile-scraper</a>, <a href="https://apify.com/streamers/youtube-scraper">streamers/youtube-scraper</a>. Apify's steps for saved tasks: <a href="https://docs.apify.com/platform/actors/running/tasks">docs.apify.com/platform/actors/running/tasks</a>.</p>
+
+<h4>TikTok and YouTube tasks</h4>
+<ul>
+<li><strong>TikTok</strong> (<code>clockworks/tiktok-profile-scraper</code>): put bare usernames in <code>profiles</code> (no <code>@</code> and no URL), set <code>resultsPerPage</code> (about <code>30</code> for your own account, <code>10</code> for competitors), set <code>profileSorting</code> to <code>latest</code>, and set <code>oldestPostDateUnified</code> to <code>1</code> (a number of days back; <code>1</code> means today only) or a date like <code>2026-01-01</code>. Leave downloads, comments and subtitles off, because each is an extra charge.</li>
+<li><strong>YouTube</strong> (<code>streamers/youtube-scraper</code>): put the Shorts tab of your channel in <code>startUrls</code> as <code>{"url": "https://www.youtube.com/@your_handle/shorts"}</code>, set <code>maxResultsShorts</code> to about <code>40</code> and <code>maxResults</code> to <code>0</code> (the actor's page says to enter 0 for the types you do not want), and set <code>oldestPostDate</code> to a date or a number of days. Leave transcripts and the AI summary options off. Check the actor's Input tab if a field name has changed.</li>
+</ul>
+<h3>4.6 Give the dashboard each task's ID</h3>
+<ol>
+<li>In Apify Console open <span class="btn">Actors</span>, then <span class="btn">Tasks</span> (the list of your saved tasks).</li>
+<li>Open a task. Its ID is the short string of letters and numbers in the task's page address. If you cannot find it, ask your assistant: "Read my Apify tasks and tell me which task ID belongs to which task name." It can look them up with your token and show only the names and IDs, never the token.</li>
+<li>Type each ID into <code>.dev.vars</code> and <code>.env.local</code> after the matching variable name:
+<pre><code>APIFY_TASK_IG_COMPETITORS=YOUR_TASK_ID</code></pre>
+The variable names are in the table in 4.4. A task ID is not as secret as the token, but treat it as private. A task ID that is left blank silently drops that platform from every sync.</li>
+<li>Make a password for <code>INGEST_TOKEN</code> in the same files. It is a long random string that only you know. Run this in your own terminal and paste the result into the files:
+<pre><code>openssl rand -hex 32</code></pre></li>
+</ol>
+<p>Then try a first sync. With the dashboard running on your computer (<code>npm run dev</code>), this reads runs Apify has already finished and costs nothing:</p>
+<pre><code>curl -s -X POST http://localhost:5173/api/sync -H "authorization: Bearer $INGEST_TOKEN"</code></pre>
+<p>It needs <code>INGEST_TOKEN</code> loaded in your terminal. If that is unfamiliar, ask the assistant to run it for you without printing the token.</p>
+
+<h3>4.7 Schedule the tasks</h3>
+<ol>
+<li>In the Console menu open <span class="btn">Schedules</span>, then click <span class="btn">Create new</span>.</li>
+<li>Click the default name (<strong>My Schedule</strong>) and rename it, for example <code>daily-collection</code>.</li>
+<li>Open the <strong>Schedule setup</strong> card. In the cron field type a time. The five fields are minute, hour, day of month, month, day of week. Example: <code>20 8 * * *</code> runs at 08:20 every day. Check the <strong>Next runs</strong> preview to be sure.</li>
+<li>Check the timezone of the schedule. Apify schedules support timezones and daylight saving time, and the cron time is read in the schedule's timezone, so make sure the <strong>Next runs</strong> preview shows the local time you expect. If it does not, change the timezone setting on the same card before you enable the schedule.</li>
+<li>Click the <strong>Add</strong> dropdown, choose <strong>task</strong>, and pick one of your tasks. Repeat for each daily task. One schedule can hold up to 10 tasks.</li>
+<li>Open the schedule's detail page and click <span class="btn">Enable</span>. <strong>A new schedule starts switched off.</strong> Nothing runs until you click Enable.</li>
+</ol>
+<p>Suggested times: your own accounts at 08:20, competitors at 08:30, the weekly tier on Sundays (the template's weekly day is <code>APIFY_WINDOW_WEEKLY_DAY=sun</code>). Every day at 07:00 in the dashboard's time zone the dashboard rewrites each task's date window, so keep your schedules after that hour. Set the same time zone on the Apify schedule as in section 5.3.</p>
+
+<figure>
+<svg viewBox="0 0 740 230" role="img" aria-label="Illustration of an Apify schedule with a cron field and an Add task dropdown">
+  <style>
+    .f{fill:#fff;stroke:#9aa4b2;stroke-width:1}
+    .tx{font:13px -apple-system,Helvetica,Arial,sans-serif;fill:#1d2430}
+    .ts{font:12px ui-monospace,Menlo,monospace;fill:#1d2430}
+    .tm{font:11px -apple-system,Helvetica,Arial,sans-serif;fill:#5b6575}
+    .hl{fill:#fff6e0;stroke:#8a5a00;stroke-width:2}
+    .n{fill:#1f4fd6}.nt{font:700 12px -apple-system,Helvetica,Arial,sans-serif;fill:#fff}
+  </style>
+  <rect class="f" x="5" y="5" width="730" height="220" rx="8"/>
+  <text class="tx" x="20" y="32" font-weight="700">daily-collection</text>
+  <rect class="hl" x="600" y="14" width="120" height="28" rx="5"/><text class="tx" x="633" y="33">Enable</text>
+  <circle class="n" cx="586" cy="28" r="11"/><text class="nt" x="582" y="32">4</text>
+  <text class="tx" x="20" y="68">Schedule setup</text>
+  <rect class="f" x="20" y="76" width="230" height="30" rx="4"/><text class="ts" x="30" y="96">20 8 * * *</text>
+  <circle class="n" cx="268" cy="91" r="11"/><text class="nt" x="264" y="95">1</text>
+  <text class="tm" x="300" y="96">Next runs: tomorrow 08:20, then the day after ...</text>
+  <rect class="hl" x="20" y="124" width="110" height="30" rx="5"/><text class="tx" x="34" y="144">Add  v</text>
+  <circle class="n" cx="148" cy="139" r="11"/><text class="nt" x="144" y="143">2</text>
+  <rect class="f" x="170" y="124" width="300" height="30" rx="4"/><text class="tx" x="180" y="144">task: competitors-instagram</text>
+  <circle class="n" cx="488" cy="139" r="11"/><text class="nt" x="484" y="143">3</text>
+  <text class="tm" x="20" y="205">Illustration, not a screenshot. (1) when  (2) add  (3) which task  (4) switch on. New schedules start disabled.</text>
+</svg>
+<figcaption>Illustration of the Schedules page. (1) When it runs. (2) Add. (3) Which task. (4) Enable.</figcaption>
+</figure>
+
+<h3>4.8 Budget limits: how to make a surprise bill impossible</h3>
+<p>Use all three layers. Each one works on its own.</p>
+<ol>
+<li><strong>Cap each task.</strong> The count field in the table in 4.4 limits how many posts one run returns. Low numbers mean low cost.</li>
+<li><strong>Cap your Apify account.</strong> In Console open <span class="btn">Billing</span>, then the <span class="btn">Limits</span> tab. This shows your plan's usage limits. Leave <strong>overage off</strong>. With overage off, Apify suspends services when you pass the limit instead of billing you more. Billing also has a <span class="btn">Current period</span> tab where you can watch usage so far.
+Apify's page for this: <a href="https://docs.apify.com/platform/console/billing">docs.apify.com/platform/console/billing</a>. If you cannot tell whether overage is on, read the Limits tab for any wording about "overage" and keep it off.</li>
+<li><strong>The dashboard's own guard.</strong> Any scrape the dashboard itself starts (only from buttons you press, or optional switches in section 7) goes through a budget check with a per-run ceiling and a per-billing-cycle ceiling. Defaults and hard limits are listed in section 7.</li>
+</ol>
+<p>Apify's free plan (prepaid $5 a month) is a natural cap while you test.</p>
+
+<!-- ============================================================ 5 -->
+<h2 id="s5">5. Your accounts and your competitor list</h2>
+<p>Three places have to agree about who you track. The assistant edits two of them for you. You edit the third one in Apify.</p>
+<table>
+<tr><th>Where</th><th>What it holds</th></tr>
+<tr><td><code>lib/model.ts</code>, the <code>accounts</code> list</td><td>Your accounts first (tier 0), then competitors. <strong>Tier 1</strong> is collected daily. <strong>Tier 2</strong> is collected only in the weekly pass. A creator you want to study but never remake can be marked idea-only.</td></tr>
+<tr><td><code>config/sources.json</code></td><td>One entry per account and platform, with the map that tells the app which field of the scraper's output is the views, the date and so on.</td></tr>
+<tr><td>Your saved Apify task</td><td>The profile URL or username, in the task's input (section 4.5).</td></tr>
+</table>
+<p>A test, <code>tests/scrape-window.test.mjs</code>, fails if <code>lib/model.ts</code> and <code>config/sources.json</code> disagree. The failure message tells you what you missed.</p>
+
+<h3>5.1 Gather the facts first</h3>
+<ol>
+<li>Your own handle on each platform you use: Instagram, TikTok, YouTube, Facebook. Facebook ships switched off, so skip it unless you want it.</li>
+<li>5 to 15 competitors in your niche. Mix big names with accounts close to your size, because close-to-your-size accounts teach you more.</li>
+<li>For each competitor: the platform, the handle, and the tier (1 = daily, 2 = weekly).</li>
+</ol>
+
+<h3>5.2 Give the list to the assistant</h3>
+<p>Paste prompt <strong>2. Add my accounts and competitors</strong> from <code>PROMPTS.md</code>. Replace the words in capitals with your own list first.</p>
+<pre><code>Read AGENTS.md and docs/SETUP.md part 2. My handle is MY_HANDLE on PLATFORMS (Instagram, TikTok,
+YouTube, Facebook: list the ones I use). My competitors are: LIST OF HANDLES WITH PLATFORM AND
+TIER (1 = daily, 2 = weekly). Replace the fake example accounts in lib/model.ts and
+config/sources.json, keeping the two files in step, and remove the example_creator entries. Update
+every test that pins an example handle so the suite still passes, without weakening any assertion.
+Run npm run check and npm run test:logic and show me the real output. Tell me exactly which Apify
+task input I must edit by hand for each platform. Do not touch wrangler.jsonc, do not deploy, and do
+not start any Apify run.</code></pre>
+<p>Example of how to fill it in (made-up names): <em>My handle is your_handle on Instagram and TikTok. My competitors are: instagram example_creator_1 tier 1, instagram example_creator_2 tier 1, tiktok example_creator_1 tier 1, instagram example_creator_3 tier 2.</em></p>
+<p>Then put the same profiles into your Apify tasks yourself (section 4.5). The assistant tells you exactly which task input to edit for each platform.</p>
+
+<h3>5.3 Your time zone</h3>
+<p>"Today", "the last 7 days" and every daily job are worked out in one time zone. It ships as <code>America/New_York</code>. Change it to yours, for example <code>Europe/London</code>:</p>
+<pre><code>Change STUDIO_TZ in lib/window.ts from America/New_York to YOUR_TIME_ZONE,
+then run npm run test:logic and show me the real output.</code></pre>
+<p>The name must be an IANA time zone name (a place name such as <code>Europe/London</code>, not an abbreviation). Set the same time zone on your Apify schedules (section 4.7).</p>
+
+<h3>5.4 Optional lists</h3>
+<ul>
+<li><code>xWatch</code> in <code>lib/model.ts</code>: X (Twitter) accounts shown on a research-only list. They are never collected. Replace the list or empty it.</li>
+<li><code>retiredCreators</code> in <code>lib/model.ts</code>: creators you stopped following. Their stored posts disappear from every list.</li>
+<li><code>oneup_id</code> fields in <code>config/sources.json</code>: used only if you have a OneUp account. The shipped values are fake.</li>
+<li><code>config/ugc-accounts.json</code> and <code>config/ugc-pay.json</code>: only if you do UGC client work. The template ships four fake clients (Client A to D).</li>
+</ul>
+
+<h3>5.5 Adding or removing a competitor later</h3>
+<p>The dashboard's Competitors page can add and remove profiles in a saved Apify task for you without redeploying. It starts no scrape and costs nothing. New posts arrive after that task's next scheduled run. Keep <code>lib/model.ts</code> and <code>config/sources.json</code> in step with it, using prompt 2 again. The test above tells you if they drift apart.</p>
+<div class="box"><strong>The cost ceiling follows the list</strong>
+Each morning the dashboard rewrites every task's date window and, for competitor tasks, the cap on posts: your daily cap per profile (<code>APIFY_CAP_DAILY_PER_PROFILE</code>, 10 by default) times the number of profiles in the task. So a longer list gets a bigger ceiling automatically. The weekly pass uses <code>APIFY_CAP_WEEKLY_PER_PROFILE</code> (25 by default).</div>
+
+
+<!-- ============================================================ 6 -->
+<h2 id="s6">6. Cloudflare: database, protection, secrets, deploy</h2>
+<p>Cloudflare hosts the dashboard (a <strong>Worker</strong>) and its database (<strong>D1</strong>). The assistant runs most commands. You create the account, and you approve each step that changes a live system. Nothing in the template deploys on its own.</p>
+
+<div class="box"><strong>The order matters</strong>
+The deploy command refuses to run until three values are filled in (<code>OWNER_EMAIL</code>, <code>ACCESS_TEAM_DOMAIN</code>, <code>ACCESS_AUD</code>). That makes sure your dashboard is never public by accident. The AUD tag only exists after the Cloudflare Access application exists, and that application needs your Worker's address, which you can work out <em>before</em> the Worker exists. So you do the steps in this order: account, login, Worker name and address, database, Access application, three values into <code>wrangler.jsonc</code>, secrets, deploy, then confirm the login screen.</div>
+
+<h3>6.1 Make an account</h3>
+<ol>
+<li>Go to <code>dash.cloudflare.com/sign-up</code>.</li>
+<li>Type an email address and a password, then click <span class="btn">Create Account</span>.</li>
+<li>Open the verification email Cloudflare sends and click its link.</li>
+</ol>
+
+<h3>6.2 Log the command line in</h3>
+<p><code>wrangler</code> is Cloudflare's command line tool. The project installs it for you.</p>
+<pre><code>npx wrangler login</code></pre>
+<ol>
+<li>Your browser opens a Cloudflare page. Click to allow. The command finishes by itself.</li>
+<li>Check it worked: <code>npx wrangler whoami</code> prints your account.</li>
+</ol>
+<p>If the browser does not open (for example over a remote connection), use <code>npx wrangler login --device</code>. It prints a link and a short code. Open the link in any browser and type the code. To undo it later: <code>npx wrangler logout</code>.</p>
+
+<h3>6.3 Choose the Worker name, find your address, create the database</h3>
+<ol>
+<li><strong>Pick the Worker name.</strong> It is the <code>name</code> line in <code>wrangler.jsonc</code>. It ships as <code>content-studio</code>. You can keep it.</li>
+<li><strong>Find your workers.dev subdomain.</strong> In the Cloudflare dashboard open <span class="btn">Workers &amp; Pages</span>, then <strong>Overview</strong>. The subdomain is shown on the right. If you have never deployed a Worker, the dashboard asks you to choose one there. Your Worker's address will be <code>https://NAME.SUBDOMAIN.workers.dev</code>. Write it down. You need it in 6.4, before anything is deployed.</li>
+<li><strong>Create the database.</strong>
+<pre><code>npx wrangler d1 create content-studio</code></pre>
+The command prints a <code>database_id</code>. Put it in <code>wrangler.jsonc</code> at <code>d1_databases[0].database_id</code> (it ships as a row of zeros). The assistant does this for you. You may also change <code>database_name</code>.</li>
+<li><strong>Make the folder a git repository and commit.</strong> <code>npm run deploy</code> asks git which files are tracked, and refuses to deploy if <code>.dev.vars</code> or <code>.env.local</code> are tracked:
+<pre><code>git init
+git add -A
+git commit -m "First commit"</code></pre></li>
+</ol>
+
+<h3>6.4 Protect it with Cloudflare Access (before the first deploy)</h3>
+<p>The dashboard shows your private numbers, so it must not be public. Cloudflare Access puts a login screen in front of it, and only your email address gets in. The Worker also checks the login itself, so it is protected twice. Cloudflare Zero Trust is free for up to 50 users.</p>
+<ol>
+<li>In the Cloudflare dashboard open <strong>Zero Trust</strong>. The first time, Cloudflare asks you to choose a team name and a plan. Choose the free plan. The team name becomes your team domain, <code>https://YOUR-TEAM.cloudflareaccess.com</code>.</li>
+<li>Go to <strong>Access controls</strong>, then <strong>Applications</strong>.</li>
+<li>Click <span class="btn">Create new application</span> and choose <strong>Self-hosted and private</strong>.</li>
+<li>Click <span class="btn">Add public hostname</span> and enter the exact address from 6.3 (<code>NAME.SUBDOMAIN.workers.dev</code>). Access does not check that the Worker is live yet, so this works before the first deploy.</li>
+<li>Under <strong>Access policies</strong> create one policy: <strong>Action: Allow</strong>, <strong>Include rule: Emails</strong>, and your own email address. Access denies everyone by default, so only that address gets in.</li>
+<li>Turn on the <strong>One-time PIN</strong> login method. It sends a code to your email.</li>
+<li>Click <span class="btn">Create</span>, then open the application's overview and copy its <strong>Application Audience (AUD) tag</strong>.</li>
+<li>Put three values into <code>wrangler.jsonc</code> under <code>vars</code>. The assistant can do it; give it the values. Now <code>npm run deploy</code> will run.
+<table>
+<tr><th>Variable</th><th>Value</th></tr>
+<tr><td><code>OWNER_EMAIL</code></td><td>the one email address allowed in</td></tr>
+<tr><td><code>ACCESS_TEAM_DOMAIN</code></td><td><code>https://YOUR-TEAM.cloudflareaccess.com</code> (Zero Trust, Settings, Custom Pages shows it)</td></tr>
+<tr><td><code>ACCESS_AUD</code></td><td>the AUD tag you copied</td></tr>
+</table>
+These three are private but are not secrets, so they live in <code>wrangler.jsonc</code> and not in the secrets file.</li>
+<li><strong>After the first deploy</strong> (6.6), open your address and confirm you get the Access login page, not the dashboard. If you see the dashboard without logging in, stop and fix the Access application before you do anything else.</li>
+</ol>
+<div class="box"><strong>A script that does the same</strong>
+The template includes <code>scripts/access-setup.mjs</code>, which creates the Access application over Cloudflare's API. It needs your Cloudflare account ID (Workers &amp; Pages, in the right sidebar) and a Cloudflare API token with the three Access permissions listed at the top of the script. It runs as <code>CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/access-setup.mjs</code> and prints the values to copy. The template's authors say the script was written from Cloudflare's API documentation and has <strong>not</strong> been run against a live account, and that the by-hand route above is the tested one. If you use the script, check what it made in the Zero Trust dashboard.</div>
+<div class="box"><strong>About the workers.dev address</strong>
+The template ships with the free <code>workers.dev</code> address on and the preview addresses off (<code>"workers_dev": true</code>, <code>"preview_urls": false</code>). Cloudflare's documents say Access can protect a workers.dev address, and that turning workers.dev off does not turn off preview addresses. If you have a domain on Cloudflare you can use it as the hostname instead.</div>
+<p>If you would rather use a different login layer (your own proxy, Tailscale, basic auth), the check lives in <code>lib/auth.ts</code>. Ask the assistant to change it there, and keep the rule that no route is reachable without a signed-in owner.</p>
+
+<h3>6.5 Put in the secrets</h3>
+<p>A <strong>secret</strong> is a value the Worker needs but nobody should see. All of them go in your private file <code>.env.local</code>. It is made the same way as <code>.dev.vars</code> (<code>cp -n .dev.vars.example .env.local</code>, which never overwrites an existing file) and uses the same <code>NAME=value</code> lines. You made it in section 4.3. Both files are ignored by git. Open <code>.env.local</code> yourself and type each value after the equals sign. The template ships every value empty on purpose.</p>
+<table>
+<tr><th>Name</th><th>Needed?</th><th>What it is</th></tr>
+<tr><td><code>APIFY_TOKEN</code></td><td>Yes</td><td>Your Apify token (section 4.2)</td></tr>
+<tr><td><code>INGEST_TOKEN</code></td><td>Yes</td><td>A password you invent. Used only by machine calls that read finished runs. It can never spend money.</td></tr>
+<tr><td><code>APIFY_TASK_IG_OWN</code>, <code>APIFY_TASK_TT_OWN</code>, <code>APIFY_TASK_YT_OWN</code>, <code>APIFY_TASK_FB_OWN</code></td><td>One per platform you use</td><td>Task IDs for your own accounts (section 4.6)</td></tr>
+<tr><td><code>APIFY_TASK_IG_COMPETITORS</code>, <code>APIFY_TASK_TT_COMPETITORS</code>, and the two <code>..._WEEKLY</code> ones</td><td>For the competitor list</td><td>Task IDs for the competitor tasks</td></tr>
+<tr><td><code>TYPESAFE_API_KEY</code></td><td>Optional</td><td>Jev labels (section 7)</td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code></td><td>Optional</td><td>Written descriptions of new formats</td></tr>
+<tr><td><code>YOUTUBE_API_KEY</code></td><td>Optional</td><td>Free YouTube Data API key for the YouTube searches</td></tr>
+<tr><td><code>ONEUP_API_KEY</code></td><td>Optional</td><td>OneUp analytics, only if you use OneUp</td></tr>
+<tr><td><code>AGENT_API_KEY</code></td><td>Optional</td><td>The key Claude Code and Codex send (section 8)</td></tr>
+</table>
+<p>A blank optional value simply switches that feature off.</p>
+<p><strong>Making a password you invent.</strong> For <code>INGEST_TOKEN</code> and <code>AGENT_API_KEY</code>, run this in your own terminal and paste the result into <code>.env.local</code>. Do not paste it into a chat:</p>
+<pre><code>openssl rand -hex 32</code></pre>
+
+<h3>6.6 Check, then deploy (you approve each step)</h3>
+<ol>
+<li>Run the three checks and read the real output. Every one must pass:
+<pre><code>npm run check
+npm run test:logic
+npm run build</code></pre></li>
+<li>Preview what would be pushed. This lists names only and sends nothing:
+<pre><code>npm run deploy:secrets -- --dry-run</code></pre></li>
+<li>Push the secrets. Values go straight to Cloudflare and are never printed:
+<pre><code>npm run deploy:secrets</code></pre></li>
+<li>Build the tables in the live database:
+<pre><code>npx wrangler d1 migrations apply content-studio --remote</code></pre></li>
+<li>Deploy. This publishes the dashboard:
+<pre><code>npm run deploy</code></pre></li>
+</ol>
+<p>You can hand this to the assistant with prompt <strong>6. Deploy to my Cloudflare account</strong>. It stops and asks before each step:</p>
+<pre><code>Read AGENTS.md and docs/SETUP.md parts 5 to 7. Walk me through deploying this to my own Cloudflare
+account, one step at a time. Before each step, say what it does and whether it changes a live
+system, and wait for my yes. Steps: wrangler login, create the D1 database and put its id in
+wrangler.jsonc, set OWNER_EMAIL, ACCESS_TEAM_DOMAIN and ACCESS_AUD, git init and commit,
+npm run deploy:secrets -- --dry-run, then the real secrets push, then the remote migration, then
+npm run deploy. Never print a secret value and never ask me to paste one into this chat; tell me
+which file to put it in. Confirm that the dashboard is behind Cloudflare Access before you tell me
+it is done. Leave every paid switch at "0".</code></pre>
+<div class="box warn"><strong>If the deploy says "Deployment blocked"</strong>
+One of <code>OWNER_EMAIL</code>, <code>ACCESS_TEAM_DOMAIN</code> or <code>ACCESS_AUD</code> is still blank in <code>wrangler.jsonc</code>. Fill it in (6.4) and run <code>npm run deploy</code> again.</div>
+<p>To undo a bad deploy: <code>npx wrangler rollback</code>. To remove everything, delete the Worker and the D1 database in the Cloudflare dashboard.</p>
+
+<h3>6.7 Check it works</h3>
+<ol>
+<li>Open your Worker address in a private browser window. You should see Cloudflare's login screen, not the dashboard. It asks for your email and then a one-time code sent to that email. If the dashboard opens without asking you to log in, <strong>stop</strong> and fix the Access application (6.4) before anything else.</li>
+<li>Sign in with your email. The dashboard opens.</li>
+<li>Click <span class="btn">Refresh</span> on the Overview page. This is free: it only reads runs that Apify has already finished. The page stays empty until your first scheduled run has finished. You can also start the first sync from your computer with <code>npm run sync:hosted</code>. Set <code>STUDIO_URL</code> to your Worker address first. Because the sync route is behind Access, that command also needs a second Access service token pair (<code>CF_ACCESS_CLIENT_ID</code> and <code>CF_ACCESS_CLIENT_SECRET</code>, same format as the agent pair in section 8) and your <code>INGEST_TOKEN</code>. The comments in <code>.dev.vars.example</code> explain each one. Pressing <span class="btn">Refresh</span> in the dashboard is simpler.</li>
+<li>Open your Apify console and check that the sync did <strong>not</strong> start a run. The dashboard never starts a scraper on its own.</li>
+</ol>
+<p>The hourly job then keeps the data fresh. The Overview page also has a <span class="btn">Scrape now</span> button. It always shows you a price and asks you to confirm before anything starts.</p>
+<p>The pages you get: your own numbers, the competitor outlier board, themes, Hot now, Decode, the format radar, remake candidates, the film list, and UGC client payout estimates.</p>
+
+
+<!-- ============================================================ 7 -->
+<h2 id="s7">7. Optional: Jev labelling and the paid switches</h2>
+<h3>7.1 Jev (TypeSafe)</h3>
+<p>Jev is a small AI model from TypeSafe. The dashboard asks it simple questions about each post (for example what format it is, what theme, whether it fits your niche) and stores the answers as labels. Without a key the dashboard still works and uses keyword rules instead.</p>
+<ol>
+<li>Create an account with TypeSafe and open <code>console.typesafe.ai/keys</code>. TypeSafe's quickstart ("Get an API key from the TypeSafe console") links to that page: <a href="https://docs.typesafe.ai/introduction/quickstart.md">docs.typesafe.ai/introduction/quickstart</a>. Look on the page for the control that creates a new key. TypeSafe's docs do not name the button, so if the page looks different from what you expect, ask your assistant to read the quickstart with you.</li>
+<li>Copy the key into your password manager.</li>
+<li>Put it in <code>.dev.vars</code> and <code>.env.local</code> as <code>TYPESAFE_API_KEY=</code>. Then run <code>npm run deploy:secrets</code> to send it to Cloudflare (section 6.6).</li>
+</ol>
+<p>Jev calls cost a fraction of a cent each. The template's own estimate is about $0.00002 for a text question. TypeSafe's public docs do not publish a price, so check your TypeSafe account for the current rate. The dashboard limits how many calls happen in each run, and they are not counted in the Apify budget because they are not Apify runs.</p>
+<p><code>ANTHROPIC_API_KEY</code> is a second optional key. It lets the New formats page describe a format in words, at about $0.0005 a call. Without it the format radar runs on Jev alone.</p>
+
+<h3>7.2 The free YouTube key (optional)</h3>
+<p><code>YOUTUBE_API_KEY</code> switches on the YouTube searches for Hot now, Decode and New formats. It is free (a daily quota of 10,000 units). Without it, those YouTube searches stay off. The template's setup notes give these steps:</p>
+<ol>
+<li>In Google Cloud Console create a project.</li>
+<li>Open <strong>APIs &amp; Services</strong>, then <strong>Library</strong>, and enable <strong>YouTube Data API v3</strong> for that project.</li>
+<li>Open <strong>APIs &amp; Services</strong>, then <strong>Credentials</strong>, and create an API key. Restrict it to that one API.</li>
+<li>Put it in <code>.dev.vars</code> and <code>.env.local</code> as <code>YOUTUBE_API_KEY=</code>, then run <code>npm run deploy:secrets</code>.</li>
+</ol>
+<div class="box warn"><strong>A key without the API enabled does not work</strong>
+A key made before the API is enabled answers with a 403 error, and the YouTube searches stay off. Enable the API first.</div>
+<p>This step happens on Google's site, whose screens change from time to time. If a name has changed, ask your assistant to look at Google's current instructions with you.</p>
+
+<h3>7.3 The paid switches</h3>
+<p>Six settings in <code>wrangler.jsonc</code> (under <code>vars</code>) turn on features that can spend money or write data. <strong>Every one ships off ("0").</strong> A switch is on only when its value is exactly <code>"1"</code>. The sync, every page and every read are free.</p>
+<table>
+<tr><th>Switch</th><th>What it turns on</th><th>What it can cost</th></tr>
+<tr><td><code>TRANSCRIPTS_ENABLED</code></td><td>Daily automatic transcripts of outlier videos (Apify)</td><td>Up to 25 videos a day, each run held under the per-run ceiling</td></tr>
+<tr><td><code>DECODE_TIKTOK_ENABLED</code></td><td>Decode: paid TikTok hashtag search every other day</td><td>About $0.06 a run</td></tr>
+<tr><td><code>DECODE_FINDER_ENABLED</code></td><td>Decode: Instagram keyword sweep every third day</td><td>Up to about $0.55 a sweep</td></tr>
+<tr><td><code>FORMATS_INSTAGRAM_ENABLED</code></td><td>New formats: Instagram sweep every third day</td><td>Capped per sweep and per month</td></tr>
+<tr><td><code>JEV_REMAKE_ENABLED</code></td><td>Remake questions on competitor outliers (TypeSafe)</td><td>Fractions of a cent a call</td></tr>
+<tr><td><code>AGENT_WRITE_ENABLED</code></td><td>Lets Claude Code or Codex add a post to your film list</td><td>No money, it writes one row</td></tr>
+</table>
+<p>The paid steps run only on the deployed Worker, never on your own computer. Leave all of them off until the free parts work.</p>
+
+<h3>7.4 The guards that sit behind every switch</h3>
+<p>One piece of code, <code>lib/apify-budget.ts</code>, checks every Apify run the dashboard itself starts.</p>
+<table>
+<tr><th>Setting</th><th>Meaning</th><th>Ships as</th><th>Hard limit</th></tr>
+<tr><td><code>APIFY_PAID_FREEZE_UNTIL</code></td><td>A date and time before which every automatic paid start is refused</td><td><code>off</code></td><td>Set a far future date to freeze everything</td></tr>
+<tr><td><code>APIFY_CYCLE_BUDGET_USD</code></td><td>Most the dashboard may spend per Apify billing cycle</td><td><code>10.00</code></td><td>Never above $10.00</td></tr>
+<tr><td><code>APIFY_RUN_MAX_USD</code></td><td>Most one run may be allowed to cost</td><td><code>0.25</code></td><td>Never above $0.50</td></tr>
+</table>
+<p>A request over a ceiling is refused, not shrunk. A machine key can never spend money. The buttons that can spend (scrape, transcribe, look up a link) are owner-only, show a price and ask you to confirm. <code>ARCHITECTURE.md</code> section 5 lists every path that can spend, with its gate and ceiling.</p>
+
+<h3>7.5 Turning one on safely</h3>
+<ol>
+<li>Lower <code>APIFY_CYCLE_BUDGET_USD</code> first, for example to <code>2.00</code>.</li>
+<li>Set the one switch to <code>"1"</code> in <code>wrangler.jsonc</code>.</li>
+<li>Deploy, then watch the Apify usage page for a day.</li>
+<li>To stop, set the switch back to <code>"0"</code> and deploy again.</li>
+</ol>
+<p>Prompt <strong>5. Turn a paid feature on safely</strong> makes the assistant explain the worst-case cost before it changes anything:</p>
+<pre><code>Read AGENTS.md, README.md "Paid switches" and ARCHITECTURE.md section 5. I want to try the paid
+feature SWITCH_NAME. Before you change anything, tell me in plain language: what it starts, who can
+trigger it, what the worst-case cost of one run and of one month is, and which ceiling in
+lib/apify-budget.ts stops it. Then propose the smallest change: set APIFY_CYCLE_BUDGET_USD to
+BUDGET_USD and set the switch to "1" in wrangler.jsonc vars. Wait for my yes before you edit the
+file. After the edit, run npm run check and npm run test:logic. Do not deploy. Tell me what to watch
+on the Apify usage page for the first day and the one-line change that turns it back off.</code></pre>
+
+<!-- ============================================================ 8 -->
+<h2 id="s8">8. Connect Claude Code and Codex to your dashboard</h2>
+<p>The template includes a small read-only program (an <strong>MCP server</strong>), a command line tool called <code>studio</code>, and a Python client. They let your assistant read your dashboard through a locked door and answer questions like "what should I record today?" from your real data. Nothing here works until you have deployed (section 6).</p>
+
+<h3>8.0 The easy way: prompt 8</h3>
+<p>The template has a prompt that walks the assistant through this whole section. It first checks what is already in place (names only, never values), then goes one step at a time and waits for your yes before anything that changes a live system. Open Claude Code or Codex in the project folder and paste prompt <strong>8. Connect Claude Code and Codex to the agent door</strong>:</p>
+<pre><code>Read AGENTS.md, docs/MCP.md and docs/SETUP.md part 10. I want Claude Code and Codex on my machine to read my Content
+Studio data through the read-only agent door. First check what is already in place without changing anything: run
+node mcp/bin/studio.mjs doctor and tell me which of STUDIO_URL, CF_AGENT_CLIENT_ID, CF_AGENT_CLIENT_SECRET and
+AGENT_API_KEY are missing (names only, never print a value). Then walk me through the steps one at a time and wait for
+my yes before each one that changes a live system: setting AGENT_API_KEY as a Worker secret, creating the Access service
+token (node scripts/access-setup.mjs --agent-only, or by hand as docs/MCP.md describes), and putting AGENT_CLIENT_ID and
+AGENT_ACCESS_AUD into wrangler.jsonc. Put the four credentials in an env file OUTSIDE this repository, for example
+~/.config/content-studio.env, and tell me to type the values into it myself. Then register the MCP server for Claude
+Code with: claude mcp add content-studio --scope user -- &lt;repo&gt;/mcp/bin/with-env.sh ~/.config/content-studio.env node &lt;repo&gt;/mcp/bin/studio-mcp.mjs
+(use the real absolute path of this repo), and show me the equivalent MCP entry for Codex. Finish by running
+node mcp/bin/studio.mjs doctor again and one read-only call such as node mcp/bin/studio.mjs record --limit 1, and show me
+the real output. Keep AGENT_WRITE_ENABLED at "0". Do not deploy anything without asking.</code></pre>
+<p>The steps below are what that prompt does. Read them once so you know what to expect, and so you can do them by hand if you prefer. You type the credential values into the env file yourself. The assistant never needs to see them.</p>
+
+<h3>8.1 What the connector can do</h3>
+<table>
+<tr><th>Tool</th><th>What it answers</th></tr>
+<tr><td><code>what_should_i_record_today</code></td><td>Up to 4 remake ideas, with a source link each</td></tr>
+<tr><td><code>account_audit</code></td><td>An audit of your numbers and your competitors</td></tr>
+<tr><td><code>decode</code></td><td>What is winning outside your watchlist</td></tr>
+<tr><td><code>hot_now</code></td><td>What is hot right now</td></tr>
+<tr><td><code>own_posts</code></td><td>Your own posts</td></tr>
+<tr><td><code>competitors</code></td><td>The competitor list</td></tr>
+<tr><td><code>film_list</code></td><td>Your film list</td></tr>
+<tr><td><code>add_to_film_list</code></td><td>Adds one post to your film list. This is the only write, and it is off until you set <code>AGENT_WRITE_ENABLED</code> to <code>"1"</code>.</td></tr>
+</table>
+
+<h3>8.2 Make the three credentials</h3>
+<p>The door has two locks: a Cloudflare Access <strong>service token</strong> (checked by Cloudflare, then again by the Worker) and an <strong>agent key</strong> (checked by the Worker). Your normal sign-in is never touched.</p>
+<ol>
+<li><strong>The agent key.</strong> Make a long random value in your own terminal with <code>openssl rand -hex 32</code> and put it in <code>.env.local</code> as <code>AGENT_API_KEY</code>. Then run <code>npm run deploy:secrets</code>.</li>
+<li><strong>The service token.</strong> (The client id looks like <code>0123456789abcdef0123456789abcdef.access</code>.) In Zero Trust open <strong>Access controls</strong>, <strong>Service credentials</strong>, <strong>Service Tokens</strong>, then <span class="btn">Create Service Token</span>. Name it (the template uses <code>Content Studio agent</code>), choose a duration, click <span class="btn">Generate token</span>. Copy the <strong>Client ID</strong> and the <strong>Client Secret</strong> now. The secret is shown only once.</li>
+<li><strong>A second Access application for the agent door.</strong> Create a self-hosted application named <code>Content Studio agent</code> with your Worker hostname and the path <code>api/agent/*</code>. Turn off every identity provider and any instant-auth redirect. Add one policy with the action <strong>Service Auth</strong> that includes the service token you just made. Add no email rule and no Everyone rule. Copy this application's AUD tag.</li>
+<li>In <code>wrangler.jsonc</code> set <code>AGENT_CLIENT_ID</code> to the Client ID and <code>AGENT_ACCESS_AUD</code> to this application's AUD tag. Then deploy again with <code>npm run deploy</code>.</li>
+</ol>
+<div class="box"><strong>A script for steps 2 to 4</strong>
+With your Cloudflare account ID and an API token that has the "Access: Apps and Policies: Edit" and "Access: Service Tokens: Edit" permissions, this does them for you and prints the AUD tag and client id (the script stops with an error if <code>CLOUDFLARE_ACCOUNT_ID</code> is missing):
+<pre><code>CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/access-setup.mjs --agent-only</code></pre>
+It appends the client id and secret to <code>.env.local</code> and never prints the secret. The same caution as in 6.4 applies: check the result in the Zero Trust dashboard.</div>
+
+<h3>8.3 Put the credentials where the connector can find them</h3>
+<p>On the computer that runs your assistant, make an env file <strong>outside the project folder</strong> (for example <code>~/.config/content-studio.env</code>) containing these four lines, with your own values:</p>
+<pre><code>STUDIO_URL=https://YOUR-WORKER-ADDRESS
+CF_AGENT_CLIENT_ID=YOUR_CLIENT_ID
+CF_AGENT_CLIENT_SECRET=YOUR_CLIENT_SECRET
+AGENT_API_KEY=YOUR_AGENT_KEY</code></pre>
+<p>The connector sends these as the headers <code>CF-Access-Client-Id</code>, <code>CF-Access-Client-Secret</code> and <code>x-studio-agent-key</code>. If <code>STUDIO_URL</code> is missing, the connector falls back to a placeholder address that does not exist, so always set it.</p>
+<p>Check it first with the command line tool. It reports pass or fail for each variable by name, makes one real request, and prints no values:</p>
+<pre><code>/full/path/to/content-studio-template/mcp/bin/with-env.sh /full/path/to/content-studio.env node /full/path/to/content-studio-template/mcp/bin/studio.mjs doctor</code></pre>
+
+<h3>8.4 Add it to Claude Code</h3>
+<p>This form keeps your keys out of Claude's own settings. The helper <code>with-env.sh</code> loads the env file for the connector only and prints nothing:</p>
+<pre><code>claude mcp add content-studio --scope user -- /full/path/to/content-studio-template/mcp/bin/with-env.sh /full/path/to/content-studio.env node /full/path/to/content-studio-template/mcp/bin/studio-mcp.mjs</code></pre>
+<ul>
+<li>Everything after <code>--</code> is the command that starts the connector. Claude Code's own options come before it.</li>
+<li><code>--scope user</code> keeps it private to you and available in every folder. Do not use <code>--scope project</code> with real keys: it writes a <code>.mcp.json</code> file meant to be shared.</li>
+<li>Check it: <code>claude mcp list</code> should show <code>content-studio</code> as connected. Inside Claude Code, type <code>/mcp</code> to see its status.</li>
+<li>If you accept keys in Claude's settings, the template also documents passing them with <code>-e</code> flags (<code>-e CF_AGENT_CLIENT_ID=... -e CF_AGENT_CLIENT_SECRET=... -e AGENT_API_KEY=...</code>) before the <code>--</code>. The env-file form above is safer.</li>
+</ul>
+
+<h3>8.5 Add it to Codex</h3>
+<p>By command:</p>
+<pre><code>codex mcp add content-studio -- /full/path/to/content-studio-template/mcp/bin/with-env.sh /full/path/to/content-studio.env node /full/path/to/content-studio-template/mcp/bin/studio-mcp.mjs
+codex mcp list</code></pre>
+<p>Or by editing <code>~/.codex/config.toml</code>:</p>
+<pre><code>[mcp_servers.content-studio]
+command = "/full/path/to/content-studio-template/mcp/bin/with-env.sh"
+args = ["/full/path/to/content-studio.env", "node", "/full/path/to/content-studio-template/mcp/bin/studio-mcp.mjs"]</code></pre>
+<p>Codex can also keep a server inside one project in <code>.codex/config.toml</code>, but only for projects you have marked as trusted. Restart Codex after a change.</p>
+
+<h3>8.6 Try it</h3>
+<p>Ask: <em>"What should I record today?"</em> Other things to ask: <em>"Audit my last 30 days."</em> <em>"Which competitor is up this week?"</em> <em>"Decode what is winning in the last 14 days, then save the best one to my film list."</em> If the assistant says it has no such tool, the connector is not loaded: run the list command again.</p>
+
+<h3>8.7 The command line tool</h3>
+<pre><code>studio record                 # what to film next (14 days, up to 4 ideas)
+studio audit --days 30 --scope all
+studio decode --days 14 --limit 5
+studio hot --limit 5
+studio own --days 7 --limit 10
+studio competitors
+studio queue                  # your film list
+studio queue add POST_ID      # needs AGENT_WRITE_ENABLED set to "1"
+studio doctor                 # checks your setup, prints no values</code></pre>
+<p>Run it as <code>node /full/path/to/content-studio-template/mcp/bin/studio.mjs record</code>, or run <code>npm link</code> inside the <code>mcp</code> folder to get <code>studio</code> on your path. Add <code>--json</code> for raw output and <code>--help</code> for every option. A Python client lives in <code>sdk/python</code> (<code>python3 -m content_studio doctor</code>).</p>
+
+<h3>8.8 Switch it off or rotate it</h3>
+<ul>
+<li><strong>Kill switch:</strong> delete the Worker key and every agent call returns 503: <code>wrangler secret delete AGENT_API_KEY --name content-studio</code>.</li>
+<li><strong>Turn writes off:</strong> set <code>AGENT_WRITE_ENABLED</code> to <code>"0"</code> in <code>wrangler.jsonc</code> and deploy.</li>
+<li><strong>Rotate the key:</strong> put a new value in <code>.env.local</code> as <code>AGENT_API_KEY</code>, run <code>npm run deploy:secrets</code>, update your env file.</li>
+<li><strong>Revoke at Cloudflare:</strong> in Zero Trust, Service Tokens, revoke the token, or delete the <code>Content Studio agent</code> application.</li>
+</ul>
+<p>The full details are in <code>docs/MCP.md</code>.</p>
+
+<!-- ============================================================ 9 -->
+<h2 id="s9">9. Change anything you do not like</h2>
+<p>You never need to edit code yourself. Open Claude Code or Codex in the project folder and paste a prompt from <code>PROMPTS.md</code>. Each one tells the assistant to read <code>AGENTS.md</code> first and to stop and ask before anything that costs money, changes a live system or needs one of your secrets. Replace the words in CAPITALS with your own.</p>
+
+<div class="box"><strong>Rules for every change</strong>
+<ol style="margin:.2em 0">
+<li>Ask for a plan first: <em>"Tell me what you will change before you change it."</em></li>
+<li>Ask it to run <code>npm run check</code>, <code>npm run test:logic</code> and <code>npm run build</code> after, and to paste the real result.</li>
+<li>Never let it deploy without your yes.</li>
+<li>Never let it print a key, and never paste one into the chat. It should tell you which file and which variable to use.</li>
+</ol></div>
+
+<h3>The prompts that ship with the template</h3>
+<table>
+<tr><th>#</th><th>Use it to</th><th>In this guide</th></tr>
+<tr><td>1</td><td>First-time setup</td><td>Section 3</td></tr>
+<tr><td>2</td><td>Add my accounts and competitors</td><td>Section 5</td></tr>
+<tr><td>3</td><td>Change the niche and the labelling questions</td><td>Below</td></tr>
+<tr><td>4</td><td>Restyle the UI</td><td>Below</td></tr>
+<tr><td>5</td><td>Turn a paid feature on safely</td><td>Section 7</td></tr>
+<tr><td>6</td><td>Deploy to my Cloudflare account</td><td>Section 6</td></tr>
+<tr><td>7</td><td>Something is broken: diagnose it</td><td>Section 11</td></tr>
+<tr><td>8</td><td>Connect Claude Code and Codex to the agent door</td><td>Section 8</td></tr>
+</table>
+
+<h3>Prompt 3: change the niche</h3>
+<p>The template is tuned for a creator who covers AI tools, vibe coding and cybersecurity. These are defaults, not rules. The topics, keywords and hashtags live in <code>lib/themes.ts</code>, the labelling questions in <code>lib/jev*.ts</code>, and the search lists in <code>config/hot-now.json</code>, <code>config/new-formats.json</code> and <code>config/decode-outside.json</code>. This prompt changes them safely:</p>
+<pre><code>Read AGENTS.md and the "Niche defaults" section of README.md. This project is tuned for a creator
+who covers AI tools, vibe coding and cybersecurity. My niche is MY_NICHE and my audience is
+MY_AUDIENCE. List every file that hard-codes the old niche (lib/themes.ts, lib/jev*.ts,
+lib/theme-fit.ts, lib/format-describe.ts, lib/hot-now.ts, config/hot-now.json,
+config/new-formats.json, config/decode-outside.json) and propose the change for each before
+editing anything. After I approve, change the theme taxonomy, the keywords and hashtags, and the
+labelling questions. Keep the output shape of every labelling function the same. Where a test pins a
+niche word, update the test to the new word. Run npm run check and npm run test:logic and show the
+real output. Do not turn on any paid switch and do not call TypeSafe or Apify.</code></pre>
+<p>Example fill-in: <em>My niche is home cooking and my audience is busy parents.</em></p>
+
+<h3>Prompt 4: restyle the dashboard</h3>
+<pre><code>Read AGENTS.md. Restyle the dashboard to MY_STYLE_DESCRIPTION (colours, type, density). Only edit
+presentation: the files under app/, components/ and the CSS. Do not change anything under lib/,
+config/, db/ or tests/ except a test that asserts a class name or a piece of copy you changed. Keep
+tap targets at least 44px and keep text readable in both light and dark. Run npm run check,
+npm run test:logic and npm run build, then start npm run dev and tell me which pages you checked.
+Show me before and after screenshots if you can take them.</code></pre>
+<p>Example fill-in: <em>a calm look with dark green accents, a serif headline font and generous spacing.</em></p>
+
+<h3>Other examples</h3>
+<table>
+<tr><th>You want</th><th>Say something like</th></tr>
+<tr><td>Rename the dashboard</td><td>"Rename Content Studio to YOUR_NAME in the page title, the header and the README. Run the checks."</td></tr>
+<tr><td>Understand a number first</td><td>"Tell me where the app decides a post is an outlier and what the cut-off is. Do not change anything yet."</td></tr>
+<tr><td>Add or remove a competitor</td><td>Use prompt 2 again with the changed list.</td></tr>
+<tr><td>Change your time zone</td><td>"Change STUDIO_TZ in lib/window.ts to YOUR_TIME_ZONE and run npm run test:logic."</td></tr>
+<tr><td>Add a platform</td><td>"I also post on Facebook. Explain what a Facebook task needs and what it would cost before you change anything."</td></tr>
+<tr><td>Hide something</td><td>"Hide the Decode page from the menu. Do not delete any data."</td></tr>
+</table>
+
+<h3>When a change goes wrong</h3>
+<p>Ask: <em>"Undo your last change."</em> Once you ran <code>git init</code> and made your first commit (section 6.3), the assistant can restore the previous version. Ask it to commit small changes often (<em>"commit this with a short message"</em>) so there is always a safe point to go back to.</p>
+
+<!-- ============================================================ 10 -->
+<h2 id="s10">10. Keep your keys safe</h2>
+<ol>
+<li><strong>One home for every key:</strong> your password manager. From there it goes into <code>.dev.vars</code> on your computer and into Cloudflare secrets. Nowhere else.</li>
+<li><strong>Never paste a key into a chat</strong> with an assistant, a friend or support, and never into a screenshot. If you did, treat it as stolen and replace it (below).</li>
+<li><strong>Never put a key in the project's files that git tracks,</strong> and never upload the folder to GitHub with <code>.dev.vars</code> in it. The template ignores those files on purpose. Keep it that way.</li>
+<li><strong>Never share the zip you build from your own folder</strong> without removing <code>.dev.vars</code>, <code>.env.local</code> and the <code>.wrangler</code> folder (it holds your local database).</li>
+<li><strong>Use least access:</strong> the Cloudflare Access policy lists only your email. The assistant's service token only opens the connector.</li>
+<li><strong>Set expiry dates</strong> on tokens when the site offers it (Apify tokens and Cloudflare service tokens both can).</li>
+</ol>
+<h3>If a key leaks: replace it</h3>
+<table>
+<tr><th>Key</th><th>What to do</th></tr>
+<tr><td>Apify token</td><td>Console, Settings, API &amp; Integrations. Create a new token, copy it, and ask the assistant to run <code>npm run apify:token</code>. It reads the key from your clipboard, checks it, updates <code>.env.local</code>, <code>.dev.vars</code> and the Worker secret, and prints only your Apify user name and a short fingerprint. Then delete the old token in Apify.</td></tr>
+<tr><td>Cloudflare login</td><td><code>npx wrangler logout</code>, then <code>npx wrangler login</code> again. Change your Cloudflare password.</td></tr>
+<tr><td>Access service token</td><td>Zero Trust, Service Tokens. Delete it and create a new one. Update the connector.</td></tr>
+<tr><td>TypeSafe, Anthropic, YouTube</td><td>Delete the key in the provider's page and create a new one.</td></tr>
+<tr><td>Agent key, ingest token</td><td>Run <code>openssl rand -hex 32</code> in your own terminal, put the new value in <code>.env.local</code>, run <code>npm run deploy:secrets</code>, and update the connector's env file.</td></tr>
+</table>
+<div class="box"><strong>Check before you share anything</strong>
+Before you send a screenshot of your dashboard to anyone, look for your name, your email, your competitors and any address bar. Crop to the part you want to show.</div>
+
+<!-- ============================================================ 11 -->
+<h2 id="s11">11. Troubleshooting</h2>
+<table>
+<tr><th>What you see</th><th>Likely reason</th><th>What to do</th></tr>
+<tr><td>The page is empty after a sync</td><td>The task has no successful run yet, or its task ID variable is blank</td><td>Run the task once in Apify and wait for <strong>Succeeded</strong>. Check the variable (section 4.6). Then press <span class="btn">Refresh</span>.</td></tr>
+<tr><td>One platform is missing from every sync</td><td>Its <code>APIFY_TASK_*</code> secret was not pushed. A missing task silently drops that platform.</td><td>Run <code>npm run deploy:secrets -- --dry-run</code> and compare the names with your <code>.env.local</code>. Then run <code>npm run deploy:secrets</code>.</td></tr>
+<tr><td>"Task input has no date field (until, oldestPostDateUnified, oldestPostDate)"</td><td>The saved task has none of those three fields, so the daily window rewrite skips it</td><td>Open the task's input in Apify and add the date field for its actor (section 4.4).</td></tr>
+<tr><td>Apify says the key is dead (401)</td><td>The token was deleted, rotated or mistyped</td><td>Make a new token (4.2). Ask the assistant to run <code>npm run apify:token</code>: it reads the new key from your clipboard, checks it, updates both files and the Worker secret, and prints only your Apify user name and a short fingerprint.</td></tr>
+<tr><td><code>npm run deploy</code> stops with "Deployment blocked"</td><td><code>OWNER_EMAIL</code>, <code>ACCESS_TEAM_DOMAIN</code> or <code>ACCESS_AUD</code> is blank in <code>wrangler.jsonc</code></td><td>Fill them in (section 6.4).</td></tr>
+<tr><td><code>npm run deploy</code> refuses because of a tracked file</td><td>git is tracking <code>.dev.vars</code> or <code>.env.local</code></td><td>Ask the assistant to stop tracking them without deleting them. Never commit a key.</td></tr>
+<tr><td><code>npm run test:logic</code> fails after you edit your accounts</td><td><code>lib/model.ts</code> and <code>config/sources.json</code> disagree, or a test pins an example handle</td><td>Read the failing line. It names what is missing. Prompt 2 handles this.</td></tr>
+<tr><td>Instagram views show as empty</td><td>The scraper hid the play count for that account</td><td>Empty means unknown, not zero. The dashboard keeps it empty on purpose.</td></tr>
+<tr><td>An Apify run stopped at 10 items</td><td>The Free plan limit on the Instagram actor</td><td>Move to a paid Apify plan (section 1).</td></tr>
+<tr><td>A competitor's older posts look missing</td><td>The task window is only a day or a week</td><td>Normal. Only posts inside the window arrive.</td></tr>
+<tr><td><code>npx wrangler login</code> does not finish</td><td>The browser could not reach the local callback</td><td><code>npx wrangler login --device</code></td></tr>
+<tr><td>The dashboard opens without asking you to log in</td><td>The Access application does not cover your Worker's address, or the address was typed wrong</td><td>Stop. Fix the Access application (6.4) before anything else.</td></tr>
+<tr><td>Login loop or a 403 on the dashboard</td><td>Your email is not in the Allow policy, or the three Access values in <code>wrangler.jsonc</code> do not match the application</td><td>Re-check the policy email, <code>ACCESS_TEAM_DOMAIN</code> and <code>ACCESS_AUD</code> (6.4).</td></tr>
+<tr><td>A page loads slowly or Cloudflare shows error 1102</td><td>The Worker used too much CPU or memory for that request. This is usually temporary.</td><td>Reload. If it keeps happening, move the Worker to the Cloudflare paid plan ($5 a month).</td></tr>
+<tr><td>The connector answers 401</td><td>One of the three credentials is wrong</td><td>Run <code>studio doctor</code> (8.7) and compare the names.</td></tr>
+<tr><td>The connector answers 503 with a JSON message</td><td>The agent key is unset on Cloudflare, or the kill switch was used</td><td>Set <code>AGENT_API_KEY</code> in <code>.env.local</code> and run <code>npm run deploy:secrets</code>.</td></tr>
+<tr><td>The connector answers 403 on a write</td><td><code>AGENT_WRITE_ENABLED</code> is off</td><td>Normal. It ships off. Set it to <code>"1"</code> in <code>wrangler.jsonc</code> and deploy only if you want writes.</td></tr>
+<tr><td>The connector answers 429</td><td>Rate limit (60 calls a minute)</td><td>Wait the number of seconds shown.</td></tr>
+<tr><td>The connector shows "failed to connect" in <code>claude mcp list</code></td><td>Wrong path, Node too old, or a missing variable</td><td>Run the same command by hand to see the error, check <code>node --version</code>, then run <code>studio doctor</code>.</td></tr>
+<tr><td>The assistant says it cannot find a file or tool</td><td>It was started in the wrong folder</td><td>Quit, <code>cd</code> into the project folder, start it again.</td></tr>
+<tr><td>A bill is higher than expected</td><td>A count field set too high, or a paid switch is on</td><td>Set <code>APIFY_PAID_FREEZE_UNTIL</code> to a far date, lower the count fields, check Apify Billing, and read each run's cost in Apify's run list.</td></tr>
+</table>
+
+<h3>When you cannot tell what is wrong</h3>
+<p>Paste prompt <strong>7. Something is broken: diagnose it</strong>. It makes the assistant diagnose before it changes anything, and forbids it from running a sync, starting an Apify run, deploying or changing a secret while it looks.</p>
+<pre><code>Read AGENTS.md and ARCHITECTURE.md section 12 (known failure modes). The problem: DESCRIBE WHAT
+YOU SEE AND WHEN IT STARTED. Diagnose it before you change anything. Start with git log and git
+status, then npm run check and npm run test:logic, and read the Worker's logs if the problem is on
+the deployed site. Tell me the most likely cause and the evidence for it, and how you would confirm
+it. Do not run a sync, do not start any Apify run, do not deploy and do not change a secret while
+diagnosing. When I agree with the diagnosis, fix it with the smallest change, add a test that fails
+without the fix, and run npm run check, npm run test:logic and npm run build.</code></pre>
+
+<!-- ============================================================ SOURCES -->
+<h2 id="src">Where the facts in this guide come from</h2>
+<p class="src">Read from the live pages on 24 November 2026. Pages change, so if a step looks different, open the page and follow it.</p>
+<table class="src">
+<tr><th>Topic</th><th>Source</th></tr>
+<tr><td>The template itself: setup, env var names, prompts, MCP and CLI</td><td><code>README.md</code>, <code>docs/SETUP.md</code>, <code>docs/MCP.md</code>, <code>PROMPTS.md</code>, <code>.dev.vars.example</code>, <code>package.json</code>, <code>wrangler.jsonc</code> and <code>config/sources.json</code> in the template folder</td></tr>
+<tr><td>Apify tokens (Settings, API &amp; Integrations, Create a new token)</td><td><a href="https://docs.apify.com/platform/integrations/api">docs.apify.com/platform/integrations/api</a></td></tr>
+<tr><td>Saved tasks (Save as a new task)</td><td><a href="https://docs.apify.com/platform/actors/running/tasks">docs.apify.com/platform/actors/running/tasks</a></td></tr>
+<tr><td>Schedules (Create new, Add, Enable, cron)</td><td><a href="https://docs.apify.com/platform/schedules">docs.apify.com/platform/schedules</a></td></tr>
+<tr><td>Billing and limits (Limits tab, overage)</td><td><a href="https://docs.apify.com/platform/console/billing">docs.apify.com/platform/console/billing</a></td></tr>
+<tr><td>Apify plan prices</td><td><a href="https://apify.com/pricing">apify.com/pricing</a></td></tr>
+<tr><td>Instagram actor input and price</td><td><a href="https://apify.com/apidojo/instagram-scraper/input-schema">apify.com/apidojo/instagram-scraper</a></td></tr>
+<tr><td>TikTok actor input and price</td><td><a href="https://apify.com/clockworks/tiktok-profile-scraper/input-schema">apify.com/clockworks/tiktok-profile-scraper</a></td></tr>
+<tr><td>YouTube actor input and price</td><td><a href="https://apify.com/streamers/youtube-scraper/input-schema">apify.com/streamers/youtube-scraper</a></td></tr>
+<tr><td>Create a Cloudflare account</td><td><a href="https://developers.cloudflare.com/fundamentals/account/create-account/">developers.cloudflare.com/fundamentals/account/create-account</a></td></tr>
+<tr><td>wrangler login, whoami, logout</td><td><a href="https://developers.cloudflare.com/workers/wrangler/commands/general/">developers.cloudflare.com/workers/wrangler/commands/general</a></td></tr>
+<tr><td>Create a D1 database</td><td><a href="https://developers.cloudflare.com/d1/get-started/">developers.cloudflare.com/d1/get-started</a></td></tr>
+<tr><td>Worker secrets and .dev.vars</td><td><a href="https://developers.cloudflare.com/workers/configuration/secrets/">developers.cloudflare.com/workers/configuration/secrets</a></td></tr>
+<tr><td>Access: self-hosted application</td><td><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/">developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app</a></td></tr>
+<tr><td>Access: allow-by-email policy</td><td><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/policies/">developers.cloudflare.com/cloudflare-one/access-controls/policies</a></td></tr>
+<tr><td>Access: service tokens</td><td><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/">developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens</a></td></tr>
+<tr><td>workers.dev, preview URLs and Access</td><td><a href="https://developers.cloudflare.com/workers/configuration/routing/workers-dev/">developers.cloudflare.com/workers/configuration/routing/workers-dev</a></td></tr>
+<tr><td>Workers and D1 plan limits</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/">workers/platform/pricing</a>, <a href="https://developers.cloudflare.com/d1/platform/pricing/">d1/platform/pricing</a></td></tr>
+<tr><td>TypeSafe API key and variable name</td><td><a href="https://docs.typesafe.ai/llms.txt">docs.typesafe.ai/llms.txt</a>, <a href="https://docs.typesafe.ai/introduction/quickstart.md">introduction/quickstart</a> (key page: console.typesafe.ai/keys)</td></tr>
+<tr><td>Google: YouTube Data API v3 key (taken from the template's notes, not checked on Google's site)</td><td><code>docs/SETUP.md</code> part 8 and <code>.dev.vars.example</code> in the template folder</td></tr>
+<tr><td>Claude Code: claude mcp add, scopes, .mcp.json</td><td><a href="https://code.claude.com/docs/en/mcp">code.claude.com/docs/en/mcp</a></td></tr>
+<tr><td>Codex: codex mcp add, config.toml</td><td><a href="https://learn.chatgpt.com/docs/extend/mcp?surface=cli">learn.chatgpt.com/docs/extend/mcp</a> (reached from developers.openai.com/codex/mcp)</td></tr>
+<tr><td>Codex: how AGENTS.md is read</td><td><a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md">learn.chatgpt.com/docs/agent-configuration/agents-md</a> (reached from developers.openai.com/codex/guides/agents-md)</td></tr>
+</table>
+
+</main>
+</body>
+</html>

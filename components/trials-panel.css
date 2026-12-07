@@ -1,0 +1,203 @@
+/* =============================================================================
+   The trial reels page.
+
+   Every selector is namespaced `trial-`, and the paper overrides at the foot are
+   prefixed `html.paper`, so this file can be added or removed whole without
+   touching app/globals.css or app/paper-theme.css. Lane U proved the pattern on
+   the hooks page, and tests/trials-render.test.mjs enforces all of it here.
+   The light and glass themes that once had overrides here were removed with
+   their stylesheets; nothing switches the root class away from `paper`.
+
+   Three decisions carry the layout.
+
+   The explanation comes before the form, and the form comes before the table.
+   Nobody arrives at this page knowing what a trial reel is or why it is filed
+   apart from everything else, and a number read without that sentence is a number
+   read wrongly.
+
+   `unknown` is drawn as a word, never as a dash and never as an empty cell. An
+   empty cell in a table of numbers is read as a zero by whoever fills it in next,
+   and most cells here are legitimately empty for days at a time.
+
+   Every colour goes through a workspace token from app/paper-theme.css, and the
+   containers and buttons are the workspace's own cw-card and cw-button, so the
+   page reads as part of the workspace and needs nothing from app/globals.css.
+   ============================================================================= */
+
+.trial-intro,.trial-form-panel,.trial-list-panel{
+ /* The one accent this page spends, taken through a token so it follows the
+    theme. Paper keeps the orange as a hue but needs the darker mix to clear AA
+    on a near-white sheet, which is the single override at the foot of the file. */
+ --trial-accent:var(--cw-orange);
+ padding:20px 24px;
+ font-variant-numeric:tabular-nums;
+}
+
+/* --- Headings ---------------------------------------------------------------- */
+.trial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ margin-bottom:10px}
+.trial-head h2{display:flex;align-items:center;gap:9px;margin:0;font-size:16px;
+ font-weight:600;letter-spacing:-.2px;color:var(--text-1)}
+.trial-head h2 svg{color:var(--trial-accent)}
+.trial-count{font-size:12px;color:var(--text-2);white-space:nowrap}
+.trial-cancel{gap:6px}
+
+.trial-lede{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--text-2);
+ max-width:78ch}
+.trial-lede:last-child{margin-bottom:0}
+.trial-form-note{margin:0 0 14px;font-size:12px;line-height:1.6;color:var(--text-3);
+ max-width:78ch}
+
+/* --- The form ----------------------------------------------------------------- */
+/* A twelve-column grid so the five metric boxes sit on one line on a desktop and
+   stack in pairs on a phone, without the hook and note fields being narrowed to
+   match them. */
+.trial-form{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px 14px;
+ align-items:end}
+.trial-field{grid-column:span 4;display:flex;flex-direction:column;gap:5px;min-width:0}
+.trial-field.trial-wide{grid-column:span 12}
+.trial-field.trial-narrow{grid-column:span 2}
+.trial-field label{font-size:12px;font-weight:600;color:var(--text-1);
+ display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.trial-optional,.trial-required{font-size:12px;font-weight:400;color:var(--text-3)}
+.trial-required{color:var(--trial-accent)}
+.trial-field small{font-size:12px;line-height:1.5;color:var(--text-3)}
+.trial-field input,.trial-field select,.trial-field textarea{
+ width:100%;min-height:38px;padding:8px 11px;font:inherit;font-size:13px;
+ color:var(--text-1);background:var(--surface-2);border:1px solid var(--line-control);
+ border-radius:8px;font-variant-numeric:tabular-nums}
+.trial-field textarea{min-height:64px;line-height:1.5;resize:vertical}
+.trial-field input::placeholder,.trial-field textarea::placeholder{color:var(--text-3)}
+.trial-field input:focus-visible,.trial-field select:focus-visible,.trial-field textarea:focus-visible{
+ outline:2px solid var(--trial-accent);outline-offset:2px;border-color:var(--trial-accent)}
+.trial-actions{grid-column:span 12;display:flex;gap:10px;flex-wrap:wrap}
+
+.trial-messages{margin-top:12px;min-height:0}
+.trial-messages p{margin:0;font-size:13px;line-height:1.6;padding:10px 12px;
+ border-radius:8px;border:1px solid var(--line)}
+.trial-error{color:var(--text-1);background:var(--surface-2);border-color:var(--trial-accent)!important}
+.trial-notice{color:var(--text-2);background:var(--surface-2)}
+
+/* --- The table ----------------------------------------------------------------- */
+.trial-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.trial-table{width:100%;border-collapse:collapse;font-size:13px;
+ font-variant-numeric:tabular-nums}
+.trial-table th,.trial-table td{padding:11px 12px;text-align:left;vertical-align:top;
+ border-bottom:1px solid var(--line)}
+.trial-table thead th{font-size:12px;font-weight:600;letter-spacing:.04em;
+ text-transform:uppercase;color:var(--text-3);white-space:nowrap;background:var(--surface-2)}
+.trial-table tbody tr:last-child td{border-bottom:0}
+.trial-num,.trial-num-head{text-align:right}
+.trial-number{color:var(--text-1);font-weight:600}
+.trial-unknown{color:var(--text-3);font-style:italic;font-size:12px}
+.trial-row.is-open>td{background:var(--surface-2)}
+.trial-stamp{color:var(--text-2);font-size:12px;white-space:nowrap}
+.trial-source{display:inline-flex;align-items:center;gap:4px;margin-top:4px;
+ font-size:12px;color:var(--trial-accent);text-decoration:none}
+.trial-source:hover{text-decoration:underline}
+.trial-ref{display:block;margin-top:4px;font-size:12px;color:var(--text-3);
+ word-break:break-all}
+.trial-hook{display:block;color:var(--text-1);line-height:1.5;max-width:46ch}
+.trial-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.trial-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;
+ border:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.trial-tag.is-linked{border-color:var(--trial-accent);color:var(--trial-accent)}
+.trial-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.trial-row-actions .cw-button{min-height:32px}
+.trial-turned{transform:rotate(90deg);transition:transform 140ms ease}
+.trial-reason-row td{padding-top:0;border-bottom:1px solid var(--line);font-size:12px;
+ color:var(--text-3);line-height:1.5}
+.trial-empty{margin:0;padding:18px 4px;font-size:13px;line-height:1.6;color:var(--text-2)}
+.trial-footer{margin:12px 0 0;font-size:12px;line-height:1.6;color:var(--text-3)}
+.trial-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+ clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* --- The comparison ------------------------------------------------------------- */
+.trial-detail-row>td{background:var(--surface-2);padding:0}
+.trial-detail{display:grid;gap:11px;padding:16px 14px 18px}
+.trial-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+ flex-wrap:wrap}
+.trial-detail h3{margin:0;font-size:14px;font-weight:600;color:var(--text-1)}
+.trial-basis{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:var(--surface-3)}
+.trial-basis button{min-height:32px;padding:0 12px;border:0;border-radius:7px;background:transparent;
+ color:var(--text-2);font:inherit;font-size:12px;font-weight:600}
+.trial-basis button[aria-pressed=true]{background:var(--trial-accent);color:var(--surface-1)}
+.trial-audience{display:flex;align-items:flex-start;gap:7px;margin:0;padding:9px 11px;
+ border:1px solid var(--trial-accent);border-radius:8px;font-size:12px;line-height:1.6;
+ color:var(--text-1);background:var(--cw-orange-soft)}
+.trial-audience svg{flex:none;margin-top:2px;color:var(--trial-accent)}
+.trial-headline{margin:0;font-size:14px;line-height:1.55;color:var(--text-1);max-width:72ch}
+.trial-ratio{margin:0;font-size:13px;color:var(--text-2)}
+.trial-ratio strong{color:var(--text-1);font-weight:600}
+.trial-caveat,.trial-unavailable{margin:0;font-size:12px;line-height:1.65;
+ color:var(--text-2);max-width:78ch}
+.trial-unavailable{color:var(--text-1)}
+
+.trial-floor{border:1px solid var(--line);border-radius:8px;background:var(--surface-1)}
+.trial-floor>summary{padding:10px 12px;font-size:12px;font-weight:600;color:var(--text-1);
+ cursor:pointer;min-height:36px;display:flex;align-items:center}
+.trial-floor>summary:hover{background:var(--surface-3)}
+.trial-floor>p{margin:0;padding:0 12px 12px;font-size:12px;line-height:1.65;
+ color:var(--text-2);max-width:78ch}
+
+.trial-link{padding-top:4px;border-top:1px solid var(--line)}
+.trial-link h4{margin:12px 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;
+ text-transform:uppercase;color:var(--text-3)}
+.trial-link>p{margin:0 0 10px;font-size:12px;line-height:1.65;color:var(--text-2);
+ max-width:78ch}
+.trial-linked p{margin:0 0 9px;font-size:13px;line-height:1.6;color:var(--text-1)}
+.trial-link-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.trial-link-actions select{min-height:38px;max-width:100%;padding:8px 11px;font:inherit;
+ font-size:13px;color:var(--text-1);background:var(--surface-1);
+ border:1px solid var(--line-control);border-radius:8px}
+.trial-link-actions select:focus-visible{outline:2px solid var(--trial-accent);outline-offset:2px}
+.trial-spin{animation:trial-spin 900ms linear infinite}
+@keyframes trial-spin{to{transform:rotate(360deg)}}
+
+/* --- Narrow --------------------------------------------------------------------- */
+/* At 375px the table stops being a table: each cell takes its own line with the
+   column name in front of it. A five-metric row scrolled sideways is not readable,
+   and a VA reading this on a phone is the expected case rather than the odd one. */
+@media (max-width:900px){
+ .trial-field{grid-column:span 6}
+ .trial-field.trial-narrow{grid-column:span 4}
+}
+@media (max-width:700px){
+ .trial-intro,.trial-form-panel,.trial-list-panel{padding:16px 14px 18px}
+ .trial-field,.trial-field.trial-narrow{grid-column:span 6}
+ .trial-scroll{border:0;border-radius:0}
+ .trial-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .trial-table,.trial-table tbody,.trial-table tr,.trial-table td{display:block;width:100%}
+ .trial-table tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;
+  padding:4px 2px;background:var(--surface-1)}
+ .trial-table td{border-bottom:0;padding:7px 12px;display:flex;gap:12px;
+  align-items:baseline;justify-content:space-between;text-align:left}
+ .trial-table td::before{content:attr(data-label);flex:none;font-size:12px;
+  font-weight:600;color:var(--text-3)}
+ .trial-num{text-align:right}
+ .trial-hook{max-width:none;text-align:right}
+ .trial-tags{justify-content:flex-end}
+ .trial-detail-row>td,.trial-reason-row td{display:block}
+ .trial-detail-row>td::before,.trial-reason-row td::before{content:none}
+ .trial-row-actions{justify-content:flex-end}
+}
+
+@media (prefers-reduced-motion:reduce){
+ .trial-turned{transition:none}
+ .trial-spin{animation:none}
+}
+
+/* --- Paper theme ------------------------------------------------------------------ */
+/* Paper is the only theme that keeps the orange accent while putting it on a
+   near-white sheet, where #f97316 is 2.8:1 and fails as text. --warm-deep is the
+   same hue at 5.1:1 on that sheet, so the accent survives as an accent rather
+   than being replaced by ink. Paper also leaves --line-2 and --surface-raised at
+   their dark-theme values, so nothing on this page reaches for either. */
+html.paper .trial-intro,html.paper .trial-form-panel,html.paper .trial-list-panel{--trial-accent:var(--cw-orange)}
+html.paper .trial-field input,html.paper .trial-field select,html.paper .trial-field textarea{background:var(--surface-1);border-color:var(--line-control)}
+html.paper .trial-table thead th{background:var(--surface-2)}
+html.paper .trial-row.is-open>td,html.paper .trial-detail-row>td{background:var(--surface-2)}
+html.paper .trial-floor{background:var(--surface-1)}
+html.paper .trial-basis{background:var(--surface-2)}
+html.paper .trial-basis button[aria-pressed=true]{background:var(--text-1);color:var(--surface-1)}
+.trial-confirm{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}

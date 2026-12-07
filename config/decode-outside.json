@@ -1,0 +1,55 @@
+{
+ "note": "Videos from outside the competitor list for the Decode tab. `youtube` reads the free Hot now YouTube Shorts search (lib/youtube-search.ts) and keeps results at `min_views` or more; it needs YOUTUBE_API_KEY and costs nothing. `tiktok_hashtags` is a PAID Apify search (clockworks/free-tiktok-scraper, measured $0.002 per result): `hashtags` x `results_per_hashtag` results, on studio time days where the day number is divisible by `every_days`, at `hour` studio time. lib/decode-outside.ts clamps it to 3 hashtags x 10 results and at least every 2 days, so it stays near $0.06 a run and $0.90 a month, and every run is reserved against the app's Apify cycle budget (lib/apify-budget.ts) before it starts. `jev_cap_per_run` bounds the Jev labels per hourly run and is itself kept inside what the post labeller left of its own per-run cap. `radar` reads the Format radar's stored Reels and Shorts as outside videos, which is free. `jev_reserved_per_run` is how many of the post labeller's 40 calls a run are left for outside videos while any wait, so a post backlog cannot starve them; the run's total stays 40.",
+ "window_days": 30,
+ "jev_cap_per_run": 20,
+ "jev_reserved_per_run": 15,
+ "radar": {
+  "enabled": true
+ },
+ "youtube": {
+  "enabled": true,
+  "min_views": 100000
+ },
+ "tiktok_hashtags": {
+  "enabled": true,
+  "hashtags": [
+   "vibecoding",
+   "cybersecurity",
+   "aitools"
+  ],
+  "results_per_hashtag": 10,
+  "every_days": 2,
+  "hour": 10
+ },
+ "deep": {
+  "note": "The deep decode (lib/jev-deep.ts). Jev answers one extra question set per video, in the same call as its outside label: a screen (about AI or tech, English, a person talking, not a skit) and the decode (hook type, drop-off risk, remake fit, relevance to the owner). Competitor posts published in the last `post_window_days` get the same questions, at most `posts_cap_per_run` a tick and only from what the tick's shared 40 Jev calls have left. `cover_hours`: a keyword sweep's cover image is shown to Jev only this long after the sweep, because Instagram's image links expire. Set `enabled` to false to ask outside videos only their three label questions, as before.",
+  "enabled": true,
+  "post_window_days": 30,
+  "posts_cap_per_run": 20,
+  "posts_reserved_per_run": 8,
+  "cover_hours": 48
+ },
+ "instagram_keywords": {
+  "note": "The Decode finder (lib/decode-finder.ts): a wide, shallow Instagram keyword sweep. PAID: apify/instagram-hashtag-scraper in keyword mode, reels only, about $0.0023 a row (keyword search returns hits of any age, so only a share of what a sweep buys is recent enough to reach the page; the default freshness window is 60 days). `keywords` x `reels_per_keyword` reels on studio time days where the day number is divisible by `every_days`, at `hour` studio time, plus the owner's Sweep button on the Decode page after the owner confirms the price. The code clamps it to 8 keywords x 30 reels, at least every 3 days and at most $7 a month. With these defaults a sweep is 240 reels, split into three actor runs that each fit the per-run ceiling, $0.552 at worst; eleven sweeps in a 31-day month would be $6.07, so `budget.monthly_usd` (6) stops the last one. It runs only when the DECODE_FINDER_ENABLED deploy switch is \"1\" (it ships \"0\"), and the cron buys it only on the deployed Worker. Rows older than `max_age_days`, paid partnerships, error rows and duplicates are dropped before anything is stored. `jev_cover_image` sends each reel's cover to Jev with the screen questions while the link is fresh; TypeSafe marks images experimental, so set it to false if they cause trouble. Edit `keywords` freely: letters, digits and spaces only.",
+  "enabled": true,
+  "keywords": [
+   "ai tools",
+   "vibe coding",
+   "claude code",
+   "chatgpt tips",
+   "ai agents",
+   "ai automation",
+   "cursor ai",
+   "ai for business"
+  ],
+  "reels_per_keyword": 30,
+  "every_days": 3,
+  "hour": 12,
+  "max_age_days": 60,
+  "jev_cover_image": true,
+  "price_per_result_usd": 0.0023,
+  "budget": {
+   "monthly_usd": 6
+  }
+ }
+}

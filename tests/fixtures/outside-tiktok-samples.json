@@ -1,0 +1,390 @@
+{
+ "note": "Output shaped like clockworks/free-tiktok-scraper, the actor lib/decode-outside.ts uses (two runs of 3 and 2 results, about $0.002 a result). Every value is synthetic; the key names are the ones the mapper in lib/outside-posts.ts reads.",
+ "tiktok_hashtag": [
+  {
+   "id": "3892184825118061721",
+   "text": "Example caption 19 #tutorial #examplebrand #fyp",
+   "textLanguage": "en",
+   "createTime": 1785827100,
+   "createTimeISO": "2026-08-04T07:05:00.000Z",
+   "isAd": false,
+   "hasTikTokShopProduct": false,
+   "authorMeta": {
+    "id": "3037104191956977720",
+    "name": "outside_creator_a",
+    "profileUrl": "https://www.tiktok.com/@outside_creator_a",
+    "nickName": "Example Name",
+    "verified": false,
+    "privateAccount": false,
+    "createTime": null,
+    "hasActiveStory": false,
+    "following": 60,
+    "friends": 0,
+    "fans": 120000,
+    "heart": 500000,
+    "video": 90,
+    "digg": 6000
+   },
+   "webVideoUrl": "https://www.tiktok.com/@outside_creator_a/video/3892184825118061721",
+   "videoMeta": {
+    "height": 1024,
+    "width": 576,
+    "duration": 80,
+    "coverUrl": "https://cdn.example/media/1",
+    "definition": "540p",
+    "format": "mp4",
+    "subtitleLinks": [
+     {
+      "language": "eng-US",
+      "downloadLink": "https://cdn.example/media/2",
+      "source": "ASR",
+      "sourceUnabbreviated": "automatic speech recognition",
+      "version": "1:big_caption",
+      "tiktokLink": "https://cdn.example/media/3"
+     }
+    ],
+    "transcriptionLink": null,
+    "aiVideoDescription": null,
+    "aiVideoSummary": null,
+    "originalCoverUrl": "https://cdn.example/media/4"
+   },
+   "diggCount": 10000,
+   "shareCount": 3000,
+   "playCount": 6500000,
+   "collectCount": 40000,
+   "commentCount": 100,
+   "repostCount": 0,
+   "mentions": [],
+   "hashtags": [
+    {
+     "name": "tutorial"
+    },
+    {
+     "name": "examplebrand"
+    },
+    {
+     "name": "fyp"
+    }
+   ],
+   "isSlideshow": false,
+   "isPinned": false,
+   "isSponsored": false,
+   "input": "aitools",
+   "isStory": false,
+   "searchHashtag": {
+    "name": "aitools",
+    "views": 2000000
+   }
+  },
+  {
+   "id": "3238928873149463060",
+   "text": "Example caption 21 #youtubeautomation #sidehustle #aitools",
+   "textLanguage": "en",
+   "createTime": 1781025300,
+   "createTimeISO": "2026-06-09T17:15:00.000Z",
+   "isAd": false,
+   "hasTikTokShopProduct": false,
+   "authorMeta": {
+    "id": "3141034633548023121",
+    "name": "outside_creator_f",
+    "profileUrl": "https://www.tiktok.com/@outside_creator_f",
+    "nickName": "Example Name",
+    "verified": false,
+    "privateAccount": false,
+    "createTime": null,
+    "hasActiveStory": false,
+    "following": 60,
+    "friends": 0,
+    "fans": 2500,
+    "heart": 30000,
+    "video": 90,
+    "digg": 4000
+   },
+   "webVideoUrl": "https://www.tiktok.com/@outside_creator_f/video/3238928873149463060",
+   "videoMeta": {
+    "height": 1280,
+    "width": 720,
+    "duration": 70,
+    "coverUrl": "https://cdn.example/media/5",
+    "definition": "720p",
+    "format": "mp4",
+    "subtitleLinks": [
+     {
+      "language": "eng-US",
+      "downloadLink": "https://cdn.example/media/6",
+      "source": "MT",
+      "sourceUnabbreviated": "machine translation",
+      "version": "8:big_caption",
+      "tiktokLink": "https://cdn.example/media/7"
+     }
+    ],
+    "transcriptionLink": null,
+    "aiVideoDescription": null,
+    "aiVideoSummary": null,
+    "originalCoverUrl": "https://cdn.example/media/8"
+   },
+   "diggCount": 75000,
+   "shareCount": 1500,
+   "playCount": 100000,
+   "collectCount": 45000,
+   "commentCount": 400,
+   "repostCount": 0,
+   "mentions": [],
+   "hashtags": [
+    {
+     "name": "youtubeautomation"
+    },
+    {
+     "name": "sidehustle"
+    },
+    {
+     "name": "aitools"
+    }
+   ],
+   "isSlideshow": false,
+   "isPinned": false,
+   "isSponsored": false,
+   "input": "aitools",
+   "isStory": false,
+   "searchHashtag": {
+    "name": "aitools",
+    "views": 2000000
+   }
+  },
+  {
+   "id": "3693892740505400122",
+   "text": "Example caption 23 #sidehustles #youtubeautomation #money",
+   "textLanguage": "en",
+   "createTime": 1784538600,
+   "createTimeISO": "2026-07-20T09:10:00.000Z",
+   "isAd": false,
+   "hasTikTokShopProduct": false,
+   "authorMeta": {
+    "id": "3825146485658088796",
+    "name": "outside_creator_b",
+    "profileUrl": "https://www.tiktok.com/@outside_creator_b",
+    "nickName": "Example Name",
+    "verified": false,
+    "privateAccount": false,
+    "createTime": null,
+    "hasActiveStory": false,
+    "following": 15,
+    "friends": 0,
+    "fans": 1500,
+    "heart": 500000,
+    "video": 30,
+    "digg": 30
+   },
+   "webVideoUrl": "https://www.tiktok.com/@outside_creator_b/video/3693892740505400122",
+   "videoMeta": {
+    "height": 1024,
+    "width": 576,
+    "duration": 50,
+    "coverUrl": "https://cdn.example/media/9",
+    "definition": "540p",
+    "format": "mp4",
+    "subtitleLinks": [
+     {
+      "language": "eng-US",
+      "downloadLink": "https://cdn.example/media/10",
+      "source": "ASR",
+      "sourceUnabbreviated": "automatic speech recognition",
+      "version": "1:big_caption",
+      "tiktokLink": "https://cdn.example/media/11"
+     }
+    ],
+    "transcriptionLink": null,
+    "aiVideoDescription": null,
+    "aiVideoSummary": null,
+    "originalCoverUrl": "https://cdn.example/media/12"
+   },
+   "diggCount": 70000,
+   "shareCount": 8000,
+   "playCount": 550000,
+   "collectCount": 70000,
+   "commentCount": 200,
+   "repostCount": 0,
+   "mentions": [],
+   "hashtags": [
+    {
+     "name": "sidehustles"
+    },
+    {
+     "name": "youtubeautomation"
+    },
+    {
+     "name": "money"
+    }
+   ],
+   "isSlideshow": false,
+   "isPinned": false,
+   "isSponsored": false,
+   "input": "aitools",
+   "isStory": false,
+   "searchHashtag": {
+    "name": "aitools",
+    "views": 2000000
+   }
+  }
+ ],
+ "tiktok_keyword": [
+  {
+   "id": "3176236095839207730",
+   "text": "Example caption 25 #claudecode #claude #developer",
+   "textLanguage": "en",
+   "createTime": 1784417400,
+   "createTimeISO": "2026-07-18T23:30:00.000Z",
+   "isAd": false,
+   "authorMeta": {
+    "id": "3585942462835552939",
+    "name": "outside_creator_c",
+    "profileUrl": "https://www.tiktok.com/@outside_creator_c",
+    "nickName": "Example Name",
+    "verified": false,
+    "privateAccount": false,
+    "createTime": null,
+    "hasActiveStory": false,
+    "following": 8,
+    "friends": 0,
+    "fans": 900,
+    "heart": 120000,
+    "video": 150,
+    "digg": 4000
+   },
+   "webVideoUrl": "https://www.tiktok.com/@outside_creator_c/video/3176236095839207730",
+   "videoMeta": {
+    "height": 1280,
+    "width": 720,
+    "duration": 400,
+    "coverUrl": "https://cdn.example/media/13",
+    "definition": "720p",
+    "format": "mp4",
+    "subtitleLinks": [
+     {
+      "language": "eng-US",
+      "downloadLink": "https://cdn.example/media/14",
+      "source": "ASR",
+      "sourceUnabbreviated": "automatic speech recognition",
+      "version": "1:big_caption",
+      "tiktokLink": "https://cdn.example/media/15"
+     }
+    ],
+    "transcriptionLink": null,
+    "aiVideoDescription": null,
+    "aiVideoSummary": null,
+    "originalCoverUrl": "https://cdn.example/media/16"
+   },
+   "diggCount": 10000,
+   "shareCount": 4000,
+   "playCount": 200000,
+   "collectCount": 30000,
+   "commentCount": 200,
+   "repostCount": 0,
+   "mentions": [],
+   "hashtags": [
+    {
+     "id": "3736107233000848745",
+     "name": "claudecode",
+     "title": "",
+     "cover": ""
+    },
+    {
+     "id": "115724",
+     "name": "claude",
+     "title": "",
+     "cover": ""
+    },
+    {
+     "id": "7477214",
+     "name": "developer",
+     "title": "",
+     "cover": ""
+    }
+   ],
+   "isSlideshow": false,
+   "isPinned": false,
+   "isSponsored": false,
+   "isStory": false,
+   "searchQuery": "claude code tutorial"
+  },
+  {
+   "id": "3161479216250301254",
+   "text": "Example caption 27 #roblox #robloxdev #makeagame",
+   "textLanguage": "en",
+   "createTime": 1788462900,
+   "createTimeISO": "2026-09-03T19:15:00.000Z",
+   "isAd": false,
+   "authorMeta": {
+    "id": "3983922100721561504",
+    "name": "outside_creator_d",
+    "profileUrl": "https://www.tiktok.com/@outside_creator_d",
+    "nickName": "Example Name",
+    "verified": false,
+    "privateAccount": false,
+    "createTime": null,
+    "hasActiveStory": false,
+    "following": 15,
+    "friends": 0,
+    "fans": 900,
+    "heart": 2000000,
+    "video": 90,
+    "digg": 8500
+   },
+   "webVideoUrl": "https://www.tiktok.com/@outside_creator_d/video/3161479216250301254",
+   "videoMeta": {
+    "height": 1280,
+    "width": 720,
+    "duration": 70,
+    "coverUrl": "https://cdn.example/media/17",
+    "definition": "720p",
+    "format": "mp4",
+    "subtitleLinks": [
+     {
+      "language": "eng-US",
+      "downloadLink": "https://cdn.example/media/18",
+      "source": "ASR",
+      "sourceUnabbreviated": "automatic speech recognition",
+      "version": "1:big_caption",
+      "tiktokLink": "https://cdn.example/media/19"
+     }
+    ],
+    "transcriptionLink": null,
+    "aiVideoDescription": null,
+    "aiVideoSummary": null,
+    "originalCoverUrl": "https://cdn.example/media/20"
+   },
+   "diggCount": 700,
+   "shareCount": 90,
+   "playCount": 5500,
+   "collectCount": 600,
+   "commentCount": 10,
+   "repostCount": 0,
+   "mentions": [],
+   "hashtags": [
+    {
+     "id": "159721",
+     "name": "roblox",
+     "title": "Example video title 29 #Roblox",
+     "cover": ""
+    },
+    {
+     "id": "6665407",
+     "name": "robloxdev",
+     "title": "",
+     "cover": ""
+    },
+    {
+     "id": "3943110022824779687",
+     "name": "makeagame",
+     "title": "",
+     "cover": ""
+    }
+   ],
+   "isSlideshow": false,
+   "isPinned": false,
+   "isSponsored": false,
+   "isStory": false,
+   "searchQuery": "claude code tutorial"
+  }
+ ]
+}

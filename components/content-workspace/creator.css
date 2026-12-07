@@ -1,0 +1,21 @@
+/* The creator page. Workspace tokens only, so the paper theme applies. */
+.cw-creator-head{padding:20px 24px;display:grid;gap:14px}
+.cw-creator-who{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.cw-creator-who h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.cw-creator-handles{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:13px;color:var(--text-2)}
+.cw-creator-handles span{display:inline-flex;gap:6px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.cw-creator-handles a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-control)}
+.cw-creator-pills{display:flex;flex-wrap:wrap;gap:6px}
+.cw-pill-research{background:var(--cw-orange-soft);color:var(--cw-orange)}
+.cw-creator-note{margin:0;padding:10px 12px;border-left:3px solid var(--cw-gold);background:var(--cw-footer);font-size:13px;line-height:1.5}
+.cw-creator-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cw-creator-stats>div{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--cw-footer)}
+.cw-creator-stats .cw-eyebrow{display:flex;gap:6px;align-items:center}
+.cw-creator-stats strong{font-size:20px}
+.cw-creator-stats small{font-size:12px;color:var(--text-2)}
+.cw-creator-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px 200px 80px;gap:16px;align-items:center;padding:12px 20px;border-top:1px solid rgba(20,18,15,.08);font-size:14px}
+.cw-creator-row small{font-size:11px;color:var(--text-3)}
+.cw-creator-multiple{font-size:13px;color:var(--text-2)}.cw-creator-multiple strong{color:var(--text-1)}
+@media(max-width:700px){.cw-creator-head{padding:16px}.cw-creator-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 16px}.cw-creator-row>.cw-post-identity{grid-column:1/-1}.cw-creator-row .cw-table-date{display:none}.cw-creator-row .cw-number-right{text-align:left}}
+.cw-creator-usual-note{border-left:0;background:none;padding:0;font-size:12px;color:var(--text-2)}
+@media(max-width:700px){.cw-creator-row .cw-creator-multiple{grid-column:1/-1}}

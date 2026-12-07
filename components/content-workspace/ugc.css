@@ -1,0 +1,65 @@
+/* UGC accounts page. Every colour is a workspace token, so the paper theme applies. */
+.cw-ugc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:-8px}
+.cw-ugc-client{display:flex;flex-direction:column;gap:12px}
+.cw-ugc-client-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;padding:6px 4px 0;border-top:1px solid var(--line)}
+.cw-ugc-client-head h2{margin:10px 0 0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--text-1)}
+.cw-ugc-client-head span{font-size:13px;color:var(--text-2)}
+.cw-ugc-client-head h2 .cw-ugc-status{display:inline-block;margin-left:10px;vertical-align:3px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--text-2)}
+.cw-ugc-client-head h2 .cw-ugc-status-active{border-color:var(--cw-green);color:var(--cw-green)}
+.cw-ugc-client-head h2 .cw-ugc-status-held{border-color:var(--cw-gold)}
+.cw-ugc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cw-ugc-account{border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cw-ugc-account-head{display:flex;align-items:center;gap:10px}
+.cw-ugc-account-head>div{flex:1;min-width:0}
+.cw-ugc-account-head .cw-card-title{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cw-ugc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0}
+.cw-ugc-stats div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cw-ugc-stats dt{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.cw-ugc-stats dd{margin:0;font-size:17px;font-weight:600;color:var(--text-1);font-variant-numeric:tabular-nums}
+.cw-ugc-status{font-size:12px;color:var(--text-2)}
+.cw-ugc-warn{color:var(--cw-magenta)}
+.cw-ugc-posts{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.cw-ugc-post{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);color:var(--text-1);text-decoration:none;font-size:13px}
+.cw-ugc-post:hover,.cw-ugc-post:focus-visible{color:var(--cw-orange)}
+.cw-ugc-post-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cw-ugc-post-copy small{font-size:12px;color:var(--text-2)}
+.cw-ugc-post strong{font-size:14px;font-variant-numeric:tabular-nums}
+.cw-ugc-posts .cw-empty{padding:12px 0}
+.cw-view-switch{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;margin:0 4px 14px;background:var(--surface-2);border-radius:9px}
+.cw-view-switch a{text-align:center;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text-2)}
+.cw-view-switch a[aria-current=true]{background:var(--surface-1);color:var(--text-1);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.cw-ugc-money{margin-top:-6px}
+.cw-ugc-pay{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-1)}
+.cw-ugc-pay-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;color:var(--text-2)}
+.cw-ugc-pay-line b{color:var(--text-1);font-variant-numeric:tabular-nums}
+.cw-ugc-pay-line .cw-button{margin-left:auto}
+.cw-ugc-terms{display:inline-flex;align-items:center;gap:8px;color:var(--text-1);font-weight:500}
+.cw-ugc-reported{font-size:13px;color:var(--text-1);font-variant-numeric:tabular-nums}
+.cw-ugc-unconfirmed{font-size:11px;font-weight:500;padding:2px 7px;border-radius:99px;border:1px solid var(--cw-gold);color:var(--text-2)}
+.cw-ugc-pay-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:10px;align-items:end}
+.cw-ugc-pay-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);min-width:0}
+.cw-ugc-pay-form input[type=date],.cw-ugc-pay-form input[type=number],.cw-ugc-pay-form input[type=text]{font:inherit;font-size:13px;color:var(--text-1);background:var(--surface-0);border:1px solid var(--line-control,var(--line));border-radius:8px;padding:7px 9px;min-width:0;width:100%;box-sizing:border-box}
+.cw-ugc-pay-form fieldset{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto;margin:0}
+.cw-ugc-pay-form legend{font-size:12px;color:var(--text-2);padding:0 4px}
+.cw-ugc-pay-form .cw-ugc-pay-post{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:var(--text-1);min-width:0}
+.cw-ugc-pay-post>span{flex:1;min-width:0}
+.cw-ugc-pay-post small{margin-left:auto;color:var(--text-3);white-space:nowrap}
+.cw-ugc-pay-form button[type=submit]{justify-self:start}
+.cw-ugc-payments{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.cw-ugc-payments li{display:grid;grid-template-columns:70px auto auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.cw-ugc-post.cw-ugc-qualifies{box-shadow:inset 0 0 0 1.5px var(--cw-green);border-radius:10px;padding:8px;margin:4px 0;border-bottom-color:transparent}
+.cw-ugc-chips{display:flex;align-items:center;gap:6px;margin-top:2px}
+.cw-ugc-chip{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--cw-green);color:var(--cw-green)}
+.cw-ugc-chip.cw-ugc-projected{border-color:var(--cw-gold);color:var(--text-2)}
+.cw-ugc-chip.cw-ugc-paid{background:var(--cw-green);color:var(--surface-1)}
+.cw-ugc-est{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.cw-ugc-account>.cw-segments{align-self:flex-start}
+.cw-ugc-all summary{cursor:pointer;font-size:12px;font-weight:500;color:var(--text-2);padding:2px 0}
+.cw-ugc-all[open] summary{margin-bottom:6px}
+.cw-ugc-scroll{max-height:360px;overflow:auto;padding-right:4px}
+@media(max-width:1350px){.cw-ugc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.cw-ugc-pay-form{grid-template-columns:1fr}.cw-ugc-pay-note{grid-column:1/-1}.cw-ugc-pay-line .cw-button{margin-left:0}.cw-ugc-payments li{grid-template-columns:auto auto minmax(0,1fr) auto}.cw-ugc-payments li>span:first-child{grid-column:1/-1}.cw-ugc-grid{grid-template-columns:1fr}.cw-ugc-filters{justify-content:flex-start}.cw-ugc-filters .cw-segments{max-width:100%;overflow:auto}.cw-view-switch{margin:0 0 10px}.cw-ugc-account{padding:14px}}
+.cw-ugc-confirm{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* A channel button on a page the channels do not filter: shown, switched off. */
+.cw-channel:disabled{opacity:.45;cursor:not-allowed}
