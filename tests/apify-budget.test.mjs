@@ -34,51 +34,55 @@ function database(){
 
 // ------------------------------------------------------------------ billingCycle
 
-test('a cycle starts on the 6th at 00:00 UTC and includes the whole month up to the next 6th',()=>{
- const start=billingCycle('2026-09-06T00:00:00.000Z');
- assert.equal(start.key,'apify:cycle:2026-09-06');
- assert.equal(start.start.toISOString(),'2026-09-06T00:00:00.000Z');
- assert.equal(start.end.toISOString(),'2026-10-06T00:00:00.000Z');
+test('a cycle starts on the 1st at 00:00 UTC and includes the whole month up to the next 6th',()=>{
+ const start=billingCycle('2026-09-01T00:00:00.000Z');
+ assert.equal(start.key,'apify:cycle:2026-09-01');
+ assert.equal(start.start.toISOString(),'2026-09-01T00:00:00.000Z');
+ assert.equal(start.end.toISOString(),'2026-10-01T00:00:00.000Z');
 
- const lastMoment=billingCycle('2026-10-05T23:59:59.999Z');
- assert.equal(lastMoment.key,'apify:cycle:2026-09-06','the instant before the 6th is still last cycle');
+ const lastMoment=billingCycle('2026-09-30T23:59:59.999Z');
+ assert.equal(lastMoment.key,'apify:cycle:2026-09-01','the instant before the 1st is still last cycle');
 
- const rollover=billingCycle('2026-10-06T00:00:00.000Z');
- assert.equal(rollover.key,'apify:cycle:2026-10-06');
- assert.equal(rollover.end.toISOString(),'2026-11-06T00:00:00.000Z');
+ const rollover=billingCycle('2026-10-01T00:00:00.000Z');
+ assert.equal(rollover.key,'apify:cycle:2026-10-01');
+ assert.equal(rollover.end.toISOString(),'2026-11-01T00:00:00.000Z');
 
  // A day early in the month belongs to the PREVIOUS month's 6th, wrapping the year backward.
- const yearWrap=billingCycle('2026-01-03T12:00:00.000Z');
- assert.equal(yearWrap.key,'apify:cycle:2025-12-06');
- assert.equal(yearWrap.start.toISOString(),'2025-12-06T00:00:00.000Z');
- assert.equal(yearWrap.end.toISOString(),'2026-01-06T00:00:00.000Z');
+ const yearWrap=billingCycle('2025-12-31T12:00:00.000Z');
+ assert.equal(yearWrap.key,'apify:cycle:2025-12-01');
+ assert.equal(yearWrap.start.toISOString(),'2025-12-01T00:00:00.000Z');
+ assert.equal(yearWrap.end.toISOString(),'2026-01-01T00:00:00.000Z');
 });
 
 // ------------------------------------------------------------------ the freeze
 
+const UNTIL={APIFY_PAID_FREEZE_UNTIL:'2026-10-01T00:00:00Z'};
+
 test('a paid start is refused until the freeze deadline, with a clear reason',async()=>{
  const d=database();
  const inFreeze=new Date('2026-09-23T12:00:00.000Z');
- assert.equal(isPaidFrozen({},inFreeze),true);
- assert.equal(freezeUntilOf({}),DEFAULT_FREEZE_UNTIL);
- const result=await reservePaidRun(d.db,{},{actor:'some~actor',maxChargeUsd:0.05,now:inFreeze});
+ assert.equal(isPaidFrozen(UNTIL,inFreeze),true);
+ assert.equal(DEFAULT_FREEZE_UNTIL,null);
+ assert.equal(isPaidFrozen({},inFreeze),false,'nothing is frozen until a date is set');
+ const result=await reservePaidRun(d.db,UNTIL,{actor:'some~actor',maxChargeUsd:0.05,now:inFreeze});
  assert.equal(result.ok,false);
- assert.match(result.reason,/frozen until 2026-10-06T00:00:00Z/);
+ assert.match(result.reason,/frozen until 2026-10-01T00:00:00Z/);
  assert.match(result.reason,/saved datasets|free sources/);
  // Nothing was written: a refusal costs nothing, not even a reservation row.
  assert.equal(d.sql.prepare('SELECT COUNT(*) n FROM daily_jobs').get().n,0);
 });
 
 test('the freeze lifts exactly at the deadline, and env can move or disable it',()=>{
- assert.equal(isPaidFrozen({},new Date('2026-10-05T23:59:59.999Z')),true);
- assert.equal(isPaidFrozen({},new Date('2026-10-06T00:00:00.000Z')),false,'the deadline itself is not frozen');
+ assert.equal(isPaidFrozen(UNTIL,new Date('2026-09-30T23:59:59.999Z')),true);
+ assert.equal(isPaidFrozen(UNTIL,new Date('2026-10-01T00:00:00.000Z')),false,'the deadline itself is not frozen');
  assert.equal(isPaidFrozen({APIFY_PAID_FREEZE_UNTIL:''},new Date('2026-09-23T12:00:00.000Z')),false,'empty string disables the freeze');
  assert.equal(isPaidFrozen({APIFY_PAID_FREEZE_UNTIL:'off'},new Date('2026-09-23T12:00:00.000Z')),false,'"off" disables the freeze');
+ assert.equal(freezeUntilOf({}),null);
  assert.equal(freezeUntilOf({APIFY_PAID_FREEZE_UNTIL:''}),null);
  assert.equal(freezeUntilOf({APIFY_PAID_FREEZE_UNTIL:'off'}),null);
  const moved={APIFY_PAID_FREEZE_UNTIL:'2027-01-01T00:00:00Z'};
  assert.equal(freezeUntilOf(moved),'2027-01-01T00:00:00Z');
- assert.equal(isPaidFrozen(moved,new Date('2026-10-06T00:00:00.000Z')),true,'env moves the freeze forward too');
+ assert.equal(isPaidFrozen(moved,new Date('2026-10-01T00:00:00.000Z')),true,'env moves the freeze forward too');
 });
 
 // ------------------------------------------------------------------ ceilings
@@ -139,11 +143,11 @@ test('a smaller request still fits after a bigger one is refused',async()=>{
 
 test('a new billing cycle is a new ledger row, so last cycle’s spend does not carry over',async()=>{
  const d=database();
- // Both instants are past the default freeze (2026-10-06), so only the cycle boundary is under test.
- const closing=new Date('2026-11-05T23:00:00.000Z');
+ // Only the cycle boundary is under test.
+ const closing=new Date('2026-10-31T23:00:00.000Z');
  await reservePaidRun(d.db,{},{actor:'a',maxChargeUsd:0.25,now:closing});
  assert.equal((await cycleSpend(d.db,closing)).spent_usd,0.25);
- const nextCycle=new Date('2026-11-06T01:00:00.000Z');
+ const nextCycle=new Date('2026-11-01T01:00:00.000Z');
  assert.equal((await cycleSpend(d.db,nextCycle)).spent_usd,0,'a new cycle starts at zero');
  const r=await reservePaidRun(d.db,{},{actor:'b',maxChargeUsd:0.25,now:nextCycle});
  assert.equal(r.ok,true);
@@ -161,8 +165,7 @@ test('an env-lowered cycle budget is respected',async()=>{
 
 // ------------------------------------------------------------------ zero fetch calls while frozen
 
-// An explicit freeze far in the future: these tests used the module default, which expired on
-// 2026-10-06 and silently stopped freezing anything.
+// An explicit freeze far in the future: these tests must not depend on a date that can pass.
 const FROZEN={APIFY_TOKEN:'test',APIFY_PAID_FREEZE_UNTIL:'2099-01-01T00:00:00Z'};
 
 // A fetch stub that fails the test loudly if a paid path ever reaches the network while frozen.
@@ -185,8 +188,7 @@ test('transcribeOne makes zero fetch calls while frozen',async()=>{
  await ingest(d.db,{posts:[row],runs:[]});
  const fetch=noFetch();
  try{
-  // No APIFY_PAID_FREEZE_UNTIL override: the module default freezes every paid start until
-  // 2026-10-06, and this suite runs well before that date.
+  // No APIFY_PAID_FREEZE_UNTIL override: the freeze date is set in FROZEN.
   const result=await transcribeOne(d.db,FROZEN,'frozen-one',options);
   assert.equal(result.ran,false);
   assert.equal(result.error,null,'a freeze is a refusal, not a fault');

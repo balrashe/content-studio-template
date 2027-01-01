@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {syncHosted} from '../scripts/sync-hosted.mjs';
-const env={CF_ACCESS_CLIENT_ID:'test-id',CF_ACCESS_CLIENT_SECRET:'test-secret',INGEST_TOKEN:'test-bearer'};
+const env={STUDIO_URL:'https://studio.example.workers.invalid/',CF_ACCESS_CLIENT_ID:'test-id',CF_ACCESS_CLIENT_SECRET:'test-secret',INGEST_TOKEN:'test-bearer'};
 test('missing machine credentials fail before a request',async()=>{
- await assert.rejects(syncHosted({},()=>assert.fail('Unexpected network')),/not configured/);
+ await assert.rejects(syncHosted({STUDIO_URL:env.STUDIO_URL},()=>assert.fail('Unexpected network')),/not configured/);
+});
+test('without STUDIO_URL nothing is sent anywhere',async()=>{
+ await assert.rejects(syncHosted({...env,STUDIO_URL:''},()=>assert.fail('Unexpected network')),/STUDIO_URL is not set/);
 });
 test('hosted sync sends both layers only to the fixed ingest path without following redirects',async()=>{
  const result=await syncHosted(env,async(url,options)=>{
-  assert.equal(url,'https://your-worker.your-subdomain.workers.dev/api/sync');
+  assert.equal(url,'https://studio.example.workers.invalid/api/sync');
   assert.equal(options.method,'POST');assert.equal(options.redirect,'manual');
   assert.equal(options.headers['CF-Access-Client-Id'],env.CF_ACCESS_CLIENT_ID);
   assert.equal(options.headers['CF-Access-Client-Secret'],env.CF_ACCESS_CLIENT_SECRET);

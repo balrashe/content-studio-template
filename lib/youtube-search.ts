@@ -24,6 +24,7 @@ import {prune,readContext,saveCandidates,type Known} from './new-formats-store.t
 import {normaliseUrl} from './outside-posts.ts';
 import {rec} from './config-read.ts';
 import type {FormatsConfig} from './new-formats.ts';
+import {rotate,wideSwitchedOn} from './wide-rotation.ts';
 
 type Env=Record<string,string|undefined>;
 type Fetcher=(input:string,init?:RequestInit)=>Promise<Response>;
@@ -150,15 +151,25 @@ function parseRecent(body:unknown):RecentShort[]{
  * unit cap leaves room for, counting the videos.list call each one needs. Rotates from `offset` so
  * every query is searched over a day instead of the first few every time.
  */
-export function planQueries(cfg:HotConfig['youtube'],offset:number,usedToday:number):{queries:string[];units:number;next:number}{
+export function planQueries(cfg:HotConfig['youtube'],offset:number,usedToday:number,wideOn=false):{queries:string[];units:number;next:number;wide?:string[]}{
  const room=Math.max(0,cfg.daily_unit_cap-usedToday);
+ const wideList=(cfg as {wide_queries?:string[]}).wide_queries??[];
+ // Wide discovery (lib/wide-rotation.ts): the same number of queries, so the same units, taken from the niche and wide lists by rotation.
+ // `offset` is then the stream slot. With no wide list, or the switch off, the niche list rotates exactly as before.
+ if(wideOn&&wideList.length){
+  const n=Math.min(cfg.max_queries_per_run,cfg.queries.length+wideList.length,Math.floor(room/(SEARCH_UNITS+VIDEOS_UNITS)));
+  const rot=rotate(cfg.queries,wideList,n,(cfg as {wide_share?:number}).wide_share??0.5,offset);
+  return {queries:rot.terms.map(t=>t.term),units:rot.terms.length*(SEARCH_UNITS+VIDEOS_UNITS),next:rot.next,wide:rot.terms.filter(t=>t.group==='wide').map(t=>t.term)};
+ }
  const n=Math.min(cfg.max_queries_per_run,cfg.queries.length,Math.floor(room/(SEARCH_UNITS+VIDEOS_UNITS)));
  const queries=Array.from({length:n},(_,i)=>cfg.queries[(offset+i)%cfg.queries.length]);
  return {queries,units:n*(SEARCH_UNITS+VIDEOS_UNITS),next:cfg.queries.length?(offset+n)%cfg.queries.length:0};
 }
 
 export type YoutubeRun={at:string;status:'succeeded'|'partial'|'failed'|'skipped'|'not_due';reason:string|null;
- queries:string[];units_run:number;units_today:number|null;stored:number;viral:number;errors:string[];next_offset:number}&Partial<ScoreRun>;
+ queries:string[];units_run:number;units_today:number|null;stored:number;viral:number;errors:string[];next_offset:number;
+ /** The searched queries that came from the wide group (lib/wide-rotation.ts). Absent: none, or a run recorded before 2026-11-24. */
+ wide_queries?:string[]}&Partial<ScoreRun>;
 export type YoutubeHealth={last_run_at:string|null;last_attempt_at:string;status:YoutubeRun['status'];reason:string|null;next_offset:number;run:YoutubeRun|null};
 
 async function readJson<T>(db:D1Database,id:string):Promise<T|null>{
@@ -181,7 +192,7 @@ export async function searchYoutube(db:D1Database,env:Env,options:{now?:Date;fet
  if(!options.force&&health?.last_run_at&&now.getTime()-Date.parse(health.last_run_at)<yt.every_hours*3600000)return {...base,status:'not_due',reason:null};
  const used=await unitsToday(db,now);
  if(used===null)return {...base,units_today:null,status:'skipped',reason:UNREADABLE};
- const plan=planQueries(yt,offset,used);
+ const plan=planQueries(yt,offset,used,wideSwitchedOn(env));
  if(!plan.queries.length)return {...base,units_today:used,status:'skipped',reason:`Today's YouTube cap of ${yt.daily_unit_cap} units is used up; it resets at studio time midnight.`};
  let units=0;const errors:string[]=[];
  const get=(path:string,params:Record<string,string>,n:number)=>{units+=n;return youtubeGet(db,now,key,path,params,n,options);};
@@ -200,7 +211,7 @@ export async function searchYoutube(db:D1Database,env:Env,options:{now?:Date;fet
  const stored=await storeItems(db,hot,now);
  const score=await scoreFetched(db,env,at,cfg.jev_cap_per_run,now,{fetcher:options.fetcher,signal:options.signal,youtube:true});
  const status=errors.length&&!hot.length?'failed':errors.length?'partial':'succeeded';
- return {...base,...score,status,reason:errors[0]??null,queries:plan.queries,units_run:units,units_today:used+units,stored:stored.length,viral:stored.filter(x=>(x.score??0)>=cfg.viral_min_views).length,errors,next_offset:plan.next};
+ return {...base,...score,status,reason:errors[0]??null,queries:plan.queries,units_run:units,units_today:used+units,stored:stored.length,viral:stored.filter(x=>(x.score??0)>=cfg.viral_min_views).length,errors,next_offset:plan.next,...(plan.wide?.length?{wide_queries:plan.wide}:{})};
 }
 
 /** The cron's YouTube pass, recorded as youtube:health. Never throws: neither Apify nor the story feeds depend on it. */
@@ -230,17 +241,27 @@ export const SWEEP_OFF='The Format radar sweep is switched off in the app settin
  * shared day's cap minus what Hot now and earlier sweeps already used, and never more than
  * `max_units_per_sweep`. Rotates from `offset` so every query gets its turn across sweeps.
  */
-export function planSweep(cfg:FormatsConfig,offset:number,usedToday:number,dailyCap:number):{queries:string[];reserve:number;units:number;next:number}{
+export function planSweep(cfg:FormatsConfig,offset:number,usedToday:number,dailyCap:number,wideOn=false):{queries:string[];reserve:number;units:number;next:number;wide?:string[]}{
  const room=Math.max(0,Math.min(dailyCap-usedToday,cfg.max_units_per_sweep));
  const reserve=Math.ceil(cfg.account_check.max_channels/50)+2*cfg.account_check.max_channels;
  const cost=(n:number)=>n*SEARCH_UNITS+Math.ceil(n*cfg.results_per_query/50)*VIDEOS_UNITS+reserve;
+ const wideList=cfg.wide_queries??[];
+ // Wide discovery (lib/wide-rotation.ts): the same number of searches, so the same units, from the niche and wide lists by rotation.
+ if(wideOn&&wideList.length){
+  let m=Math.min(cfg.max_queries_per_sweep,cfg.queries.length+wideList.length);
+  while(m>0&&cost(m)>room)m--;
+  const rot=rotate(cfg.queries,wideList,m,cfg.wide_share??0.5,offset);
+  return {queries:rot.terms.map(t=>t.term),reserve,units:rot.terms.length?cost(rot.terms.length):0,next:rot.next,wide:rot.terms.filter(t=>t.group==='wide').map(t=>t.term)};
+ }
  let n=Math.min(cfg.max_queries_per_sweep,cfg.queries.length);
  while(n>0&&cost(n)>room)n--;
  const queries=Array.from({length:n},(_,i)=>cfg.queries[(offset+i)%cfg.queries.length]);
  return {queries,reserve,units:n?cost(n):0,next:cfg.queries.length?(offset+n)%cfg.queries.length:0};
 }
 
-export type SweepRun={at:string;status:'succeeded'|'partial'|'failed'|'skipped';reason:string|null;queries:string[];units_run:number;units_today:number|null;
+export type SweepRun={at:string;status:'succeeded'|'partial'|'failed'|'skipped';reason:string|null;queries:string[];
+ /** The searched queries that came from the wide group (lib/wide-rotation.ts). Absent: none, or a sweep recorded before 2026-11-24. */
+ wide_queries?:string[];units_run:number;units_today:number|null;
  swept:number;shortlisted:number;channels_checked:number;dropped:ShortlistDrops|null;errors:string[];next_offset:number};
 const chunks=<T>(xs:T[],n:number)=>Array.from({length:Math.ceil(xs.length/n)},(_,i)=>xs.slice(i*n,i*n+n));
 
@@ -257,7 +278,7 @@ export async function sweepYoutube(db:D1Database,env:Env,options:{cfg:FormatsCon
  if(!key)return {...base,reason:NO_YOUTUBE};
  const used=await unitsToday(db,now),cap=options.dailyCap??dailyUnitCap();
  // An unreadable ledger is unknown, so the sweep assumes the cap is spent rather than risk passing it.
- const plan=planSweep(cfg,offset,used??cap,cap);
+ const plan=planSweep(cfg,offset,used??cap,cap,wideSwitchedOn(env));
  if(!plan.queries.length)return {...base,units_today:used,reason:used===null?UNREADABLE:`Today's shared YouTube cap of ${cap} units has too little left for a sweep; it resets at studio time midnight.`};
  let units=0;const errors:string[]=[];
  const get=async(path:string,params:Record<string,string>,n:number,what:string)=>{
@@ -295,5 +316,5 @@ export async function sweepYoutube(db:D1Database,env:Env,options:{cfg:FormatsCon
  const stored=await saveCandidates(db,keep,at,v=>{const c=info.get(v.channel_id),r=recent.get(v.channel_id);return {...v,account:c&&r?checkAccount(v,r,cfg,{subscribers:c.subscribers,handle:c.handle},now):null};});
  await prune(db,now,cfg.keep_days);
  const status=errors.length&&!swept.length?'failed':errors.length?'partial':'succeeded';
- return {...base,status,reason:errors[0]??null,queries:plan.queries,units_run:units,units_today:(used??0)+units,swept:swept.length,shortlisted:stored.length,channels_checked:recent.size,dropped,errors,next_offset:plan.next};
+ return {...base,status,reason:errors[0]??null,queries:plan.queries,units_run:units,units_today:(used??0)+units,swept:swept.length,shortlisted:stored.length,channels_checked:recent.size,dropped,errors,next_offset:plan.next,...(plan.wide?.length?{wide_queries:plan.wide}:{})};
 }

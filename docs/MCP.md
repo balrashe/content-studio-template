@@ -47,27 +47,23 @@ Three values, held in `.env.local` (gitignored), never pasted into chat or commi
 | `CF_AGENT_CLIENT_SECRET` | `CF-Access-Client-Secret` |
 | `AGENT_API_KEY` | `x-studio-agent-key` |
 
-`STUDIO_URL` is required: the address of your deployed Worker, for example `https://content-studio.your-subdomain.workers.dev`. The built-in default (`DEFAULT_URL` in `mcp/src/client.mjs`) is only a placeholder and will not work.
+`STUDIO_URL` is required: the address of your deployed Worker, for example `https://content-studio.your-subdomain.workers.dev`. There is no default: the client and the SDK stop with an error while it is unset, so your keys are never sent to an address you did not choose.
 
 ## Setup in Claude Code
 
 Option A, values passed to the server (placeholders shown; fill them from `.env.local` yourself):
 
 ```bash
-claude mcp add content-studio --scope user \
-  -e CF_AGENT_CLIENT_ID=<client-id> \
-  -e CF_AGENT_CLIENT_SECRET=<client-secret> \
-  -e AGENT_API_KEY=<agent-key> \
-  -- node /path/to/repo/mcp/bin/studio-mcp.mjs
+claude mcp add content-studio --scope user -e STUDIO_URL=<worker-address> -e CF_AGENT_CLIENT_ID=<client-id> -e CF_AGENT_CLIENT_SECRET=<client-secret> -e AGENT_API_KEY=<agent-key> -- node /path/to/repo/mcp/bin/studio-mcp.mjs
 ```
 
-Option B, no secrets in Claude's config. The wrapper `mcp/bin/with-env.sh` loads an env file for the child process only and prints nothing:
+Option B, no secrets in Claude's config. `node --env-file` loads the file for that process only, on every operating system:
 
 ```bash
-claude mcp add content-studio --scope user -- /path/to/repo/mcp/bin/with-env.sh /path/to/repo/.env.local node /path/to/repo/mcp/bin/studio-mcp.mjs
+claude mcp add content-studio --scope user -- node --env-file=/path/to/repo/.env.local /path/to/repo/mcp/bin/studio-mcp.mjs
 ```
 
-Check it with the CLI first: `/path/to/repo/mcp/bin/with-env.sh /path/to/repo/.env.local node /path/to/repo/mcp/bin/studio.mjs doctor`. It reports pass or fail per variable name and one live GET, and prints no values. If a variable is missing the MCP server still starts; each tool returns an error naming what is missing.
+Check it with the CLI first: `node --env-file=/path/to/repo/.env.local /path/to/repo/mcp/bin/studio.mjs doctor`. It reports pass or fail per variable name and one live GET, and prints no values. If a variable is missing the MCP server still starts; each tool returns an error naming what is missing.
 
 ## Remote connector (other clients)
 
@@ -126,10 +122,10 @@ Use these steps to set it up the first time, to rebuild it, or to rotate it.
 
 ### Create it with the script
 
-With a `CLOUDFLARE_API_TOKEN` that has "Access: Apps and Policies: Edit" and "Access: Service Tokens: Edit":
+With a `CLOUDFLARE_API_TOKEN` that has "Access: Apps and Policies: Edit" and "Access: Service Tokens: Edit", add it and `CLOUDFLARE_ACCOUNT_ID` to `.env.local`, then:
 
 ```bash
-CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/access-setup.mjs --agent-only
+node --env-file=.env.local scripts/access-setup.mjs --agent-only
 ```
 
 It reuses anything already named `Content Studio agent` (the service token and the Access application), appends the new client id and secret to `.env.local` (Cloudflare shows the secret once and the script never prints it), and prints the application's AUD tag and the client id. Put those in `wrangler.jsonc` vars as `AGENT_ACCESS_AUD` and `AGENT_CLIENT_ID`, then `npm run deploy`. The script was written from Cloudflare's API documentation and has not been run against a live account by the template authors, so check the result in the Zero Trust dashboard.
@@ -146,14 +142,19 @@ It reuses anything already named `Content Studio agent` (the service token and t
 
 ### Smoke test
 
-Use variable names only. `HOST` is the Worker host and `AGENT_PATH` any `/api/agent/...` route:
+Use variable names only. Replace `<worker-host>` with the Worker host and `<path>` with any `/api/agent/...` route.
+
+```powershell
+# Windows PowerShell
+Get-Content .env.local | Where-Object { $_ -match '^\s*[A-Z0-9_]+=' } | ForEach-Object { $n,$v = $_ -split '=',2; Set-Item "env:$($n.Trim())" $v.Trim() }
+$h = @{ 'CF-Access-Client-Id'=$env:CF_AGENT_CLIENT_ID; 'CF-Access-Client-Secret'=$env:CF_AGENT_CLIENT_SECRET; 'x-studio-agent-key'=$env:AGENT_API_KEY }
+(Invoke-WebRequest -UseBasicParsing -Uri 'https://<worker-host><path>' -Headers $h).StatusCode
+```
 
 ```bash
+# Mac or Linux
 set -a; . ./.env.local; set +a
-curl -i "https://$HOST$AGENT_PATH" \
-  -H "CF-Access-Client-Id: $CF_AGENT_CLIENT_ID" \
-  -H "CF-Access-Client-Secret: $CF_AGENT_CLIENT_SECRET" \
-  -H "x-studio-agent-key: $AGENT_API_KEY"
+curl -i "https://<worker-host><path>" -H "CF-Access-Client-Id: $CF_AGENT_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_AGENT_CLIENT_SECRET" -H "x-studio-agent-key: $AGENT_API_KEY"
 ```
 
 Expect 200. With none of the credentials the request is refused at the edge (a redirect or 403; the exact status was not re-verified). With the Cloudflare headers but no key the Worker answers 401. Repeat without the service token headers to confirm the owner app still answers with its sign-in redirect.
@@ -163,7 +164,7 @@ Expect 200. With none of the credentials the request is refused at the edge (a r
 Delete the Worker key; every agent call then returns 503:
 
 ```bash
-wrangler secret delete AGENT_API_KEY --name content-studio
+npx wrangler secret delete AGENT_API_KEY --name content-studio
 ```
 
 ### Rotate the key
@@ -188,10 +189,12 @@ Set `AGENT_WRITE_ENABLED` to `"0"` in `wrangler.jsonc` vars and redeploy. `add_t
 
 ```bash
 cd sdk/python
-python3 -m content_studio doctor
-python3 -m content_studio record --limit 3 --fields id,hook --env-file ~/.config/content-studio.env
-python3 -I -m unittest discover -s tests    # offline, local mock server
+python -m content_studio doctor
+python -m content_studio record --limit 3 --fields id,hook --env-file <path-to-env-file>
+python -I -m unittest discover -s tests    # offline, local mock server
 ```
+
+On Mac or Linux the command may be `python3` instead of `python`.
 
 ```python
 from content_studio import ContentStudio

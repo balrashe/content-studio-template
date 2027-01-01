@@ -93,7 +93,7 @@ export async function POST(req:Request){return serve('/api/competitors',req,asyn
 
   if(!add_to_task)task.note='Not added to the shared Apify task, as requested. It will collect nothing until it is.';
   else if(!key)task.note=`${platform} has no shared competitor task, so there is nothing to add the profile to. Collection for this account has to be configured separately.`;
-  else if(!taskId)task.note=`No Apify task id in the Worker environment. Set ${key} and add the profile again.`;
+  else if(!taskId)task.note=`No Apify task id in the Worker environment. Set ${key}, then press "Add back to task" on this account.`;
   else if(!token)task.note='No APIFY_TOKEN in the Worker environment, so the shared task was left alone.';
   else{
    const current=await taskInput(taskId,token);

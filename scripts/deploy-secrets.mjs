@@ -34,7 +34,7 @@ function namesFromSources() {
 
 function parseEnvFile(path) {
   const values = new Map();
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
+  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
     const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
     if (!match) continue;
     const value = match[2].trim().replace(/^["']|["']$/g, '');
@@ -63,7 +63,7 @@ if (process.argv.includes('--dry-run')) {
   console.log('Dry run: names resolved and .env.local checked, nothing sent.');
   process.exit(0);
 }
-const result = spawnSync('wrangler', ['secret', 'bulk', '--config', 'wrangler.jsonc'], {
+const result = spawnSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'secret', 'bulk', '--config', 'wrangler.jsonc'], {
   input: JSON.stringify(payload),
   stdio: ['pipe', 'inherit', 'inherit'],
   env: process.env,

@@ -5,10 +5,12 @@
  * reach, so a run could pull posts from a year ago and quietly widen every baseline. The sync now
  * reads SYNC_WINDOW_DAYS and drops anything published before the cutoff.
  *
- * This module deliberately imports nothing, so plain Node scripts and tests can load it, and plain
+ * This module imports only plain settings, so plain Node scripts and tests can load it, and plain
  * Node cannot follow the JSON import in lib/source-config.ts. The studio time calendar helpers at the
  * end live here for the same reason: the browser and every lib module can load them.
  */
+import {STUDIO_TZ} from './settings.ts';
+
 export const DEFAULT_SYNC_WINDOW_DAYS = 90;
 
 /** SYNC_WINDOW_DAYS from the environment, or the default when it is absent or nonsense. */
@@ -24,11 +26,11 @@ export function withinWindow(publishedAt: string, days: number, now = Date.now()
 }
 
 /*
- * The studio time calendar. The default zone is America/New_York (US Eastern); change STUDIO_TZ to your own IANA zone and every "today", "the last 7 days" and a daily job's id are studio time days.
+ * The studio time calendar. The default zone is America/New_York (US Eastern); change STUDIO_TZ in lib/settings.ts to your own IANA zone and every "today", "the last 7 days" and a daily job's id are studio time days.
  * These were copied into model.ts, posts-read.ts, content-workspace/metrics.ts, performance.ts and youtube-search.ts, one
  * of which built two Intl formatters per call (over half the CPU of the agent audit). One cached formatter each lives here.
  */
-export const STUDIO_TZ='America/New_York';
+export {STUDIO_TZ};
 let dayFormat:Intl.DateTimeFormat|undefined,hourFormat:Intl.DateTimeFormat|undefined;
 const dayOfHour=new Map<number,string>();
 /**

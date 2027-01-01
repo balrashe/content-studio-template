@@ -51,10 +51,11 @@ test('an account with nothing new for 14 days or more is named with its silence;
 test('the Competitors list and the creator page print the notice, and never in the sample preview',()=>{
  const list=readFileSync(new URL('../components/content-workspace/tables.tsx',import.meta.url),'utf8');
  assert.match(list,/const stale=useMemo\(\(\)=>fixture\?\[\]:staleLines\(staleAccounts\(/);
- assert.match(list,/className="cw-stale-notice" role="note"/);assert.match(list,/had nothing new for \{STALE_DAYS\} days or more/);
+ assert.match(list,/className="cw-stale-notice" role="note"/);assert.match(list,/Stale · \{stale\.length\}/);assert.match(list,/title=\{`Nothing new for \$\{STALE_DAYS\} days or more`\}/);
+ assert.match(list,/<Info label="Why stale"><p>\{STALE_WHY\}<\/p><\/Info>/,'the why is inside the Info');
  const page=readFileSync(new URL('../components/content-workspace/creator.tsx',import.meta.url),'utf8');
  assert.match(page,/const stale=fixture\?\[\]:staleAccounts\(\{accounts,posts,now\}\)\.filter\(s=>s\.creator===view\.creator\)/);
- assert.match(page,/Nothing new from \{view\.creator\} for/);
+ assert.match(page,/Stale · \{stale\.map/);assert.match(page,/<Info label="Why stale"><p>\{STALE_WHY\}<\/p><\/Info>/);
 });
 
 function d1(setup){

@@ -124,7 +124,7 @@ test('starting charges at most the quote: each run carries maxTotalChargeUsd and
 
 test('the freeze does not block an owner-confirmed scrape, but automation stays frozen',async()=>{
  const {db}=database();
- const frozen={...env,APIFY_PAID_FREEZE_UNTIL:'2026-10-06T00:00:00Z'};
+ const frozen={...env,APIFY_PAID_FREEZE_UNTIL:'2026-10-08T00:00:00Z'};
  assert.equal((await reservePaidRun(db,frozen,{actor:'x',maxChargeUsd:0.05,now:NOW})).ok,false);
  assert.equal((await reservePaidRun(db,frozen,{actor:'x',maxChargeUsd:0.05,now:NOW,ownerConfirmed:true})).ok,true);
 });
@@ -175,7 +175,7 @@ test('status reads only runs this dashboard started, and records how they ended'
 
 test('an unreadable spend ledger leaves nothing to spend: the quote says unknown and starting is refused before Apify',async()=>{
  const {db,sql}=database();
- sql.prepare("INSERT INTO daily_jobs (id,status,started_at,detail) VALUES (?,'running',?,?)").run('apify:cycle:2026-09-06',NOW.toISOString(),'not json');
+ sql.prepare("INSERT INTO daily_jobs (id,status,started_at,detail) VALUES (?,'running',?,?)").run('apify:cycle:2026-09-01',NOW.toISOString(),'not json');
  const stub=apify();
  const quote=await withFetch(stub,()=>quoteCollection(db,env,7,{now:NOW}));
  assert.equal(quote.cycleSpentUsd,null,'unknown spend is null, never $0');

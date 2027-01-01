@@ -6,14 +6,14 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vite",
-    "build": "bash scripts/build-verified.sh",
-    "build:production": "STUDIO_DEPLOY=1 bash scripts/build-verified.sh",
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "build:production": "node scripts/build.mjs --production",
     "deploy": "node scripts/deploy-preflight.mjs && npm run build:production && wrangler deploy --config dist/server/wrangler.json",
     "sync:hosted": "node --env-file-if-exists=.env.local scripts/sync-hosted.mjs",
     "deploy:secrets": "node scripts/deploy-secrets.mjs",
     "apify:token": "node scripts/apify-token.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs && npm --prefix mcp test && bash scripts/test-sdk-python.sh",
+    "test": "npm run build && npm run test:logic && node --test tests/rendered-html.test.mjs && npm --prefix mcp test && node scripts/test-sdk-python.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "types": "wrangler types --config wrangler.jsonc --strict-vars=false worker-configuration.d.ts",
@@ -21,7 +21,9 @@
     "db:init": "node scripts/db-init.mjs",
     "check": "tsc --noEmit",
     "test:logic": "node scripts/test-logic.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "db:reset": "node scripts/db-reset.mjs",
+    "check:roster": "node --experimental-strip-types scripts/check-roster.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

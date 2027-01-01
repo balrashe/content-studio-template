@@ -24,10 +24,9 @@ Cloudflare account) in order.
 ```text
 Read AGENTS.md and docs/SETUP.md part 2. My handle is MY_HANDLE on PLATFORMS (Instagram, TikTok,
 YouTube, Facebook: list the ones I use). My competitors are: LIST OF HANDLES WITH PLATFORM AND
-TIER (1 = daily, 2 = weekly). Replace the fake example accounts in lib/model.ts and
-config/sources.json, keeping the two files in step, and remove the example_creator entries. Update
-every test that pins an example handle so the suite still passes, without weakening any assertion.
-Run npm run check and npm run test:logic and show me the real output. Tell me exactly which Apify
+TIER (1 = daily, 2 = weekly). Replace the fake example accounts in lib/roster.ts and
+config/sources.json, keeping the two files in step, and remove the example_creator entries. Run
+npm run check:roster, npm run check and npm run test:logic and show me the real output. Tell me exactly which Apify
 task input I must edit by hand for each platform. Do not touch wrangler.jsonc, do not deploy, and do
 not start any Apify run.
 ```
@@ -76,7 +75,7 @@ Read AGENTS.md and docs/SETUP.md parts 5 to 7. Walk me through deploying this to
 account, one step at a time. Before each step, say what it does and whether it changes a live
 system, and wait for my yes. Steps: wrangler login, create the D1 database and put its id in
 wrangler.jsonc, set OWNER_EMAIL, ACCESS_TEAM_DOMAIN and ACCESS_AUD, git init and commit,
-npm run deploy:secrets -- --dry-run, then the real secrets push, then the remote migration, then
+node scripts/deploy-secrets.mjs --dry-run, then the real secrets push, then the remote migration, then
 npm run deploy. Never print a secret value and never ask me to paste one into this chat; tell me
 which file to put it in. Confirm that the dashboard is behind Cloudflare Access before you tell me
 it is done. Leave every paid switch at "0".
@@ -105,7 +104,7 @@ my yes before each one that changes a live system: setting AGENT_API_KEY as a Wo
 token (node scripts/access-setup.mjs --agent-only, or by hand as docs/MCP.md describes), and putting AGENT_CLIENT_ID and
 AGENT_ACCESS_AUD into wrangler.jsonc. Put the four credentials in an env file OUTSIDE this repository, for example
 ~/.config/content-studio.env, and tell me to type the values into it myself. Then register the MCP server for Claude
-Code with: claude mcp add content-studio --scope user -- <repo>/mcp/bin/with-env.sh ~/.config/content-studio.env node <repo>/mcp/bin/studio-mcp.mjs
+Code with: claude mcp add content-studio --scope user -- node --env-file=<env-file> <repo>/mcp/bin/studio-mcp.mjs
 (use the real absolute path of this repo), and show me the equivalent MCP entry for Codex. Finish by running
 node mcp/bin/studio.mjs doctor again and one read-only call such as node mcp/bin/studio.mjs record --limit 1, and show me
 the real output. Keep AGENT_WRITE_ENABLED at "0". Do not deploy anything without asking.

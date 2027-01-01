@@ -13,7 +13,7 @@ registerHooks({resolve(specifier,context,next){
 
 const {parseLimits,apifyUsage,apifyLine,resetUsageCache,USAGE_TTL_MS}=await import('../lib/apify-usage.ts');
 
-const body={data:{monthlyUsageCycle:{startAt:'2026-10-06T00:00:00.000Z',endAt:'2026-11-05T23:59:59.999Z'},limits:{maxMonthlyUsageUsd:22},current:{monthlyUsageUsd:0.9485815308902305}}};
+const body={data:{monthlyUsageCycle:{startAt:'2026-10-01T00:00:00.000Z',endAt:'2026-10-31T23:59:59.999Z'},limits:{maxMonthlyUsageUsd:22},current:{monthlyUsageUsd:0.9485815308902305}}};
 const ok=()=>Promise.resolve({ok:true,json:async()=>body});
 const dbWith=detail=>({prepare:()=>({bind:()=>({first:async()=>detail===null?null:{detail:JSON.stringify(detail)}})})});
 const now=new Date('2026-10-08T15:00:00Z');
@@ -21,7 +21,7 @@ const now=new Date('2026-10-08T15:00:00Z');
 test('parseLimits reads spend, ceiling and the API cycle; rejects a malformed body',()=>{
  const u=parseLimits(body);
  assert.equal(u.source,'api');assert.equal(u.limitUsd,22);assert.equal(u.cycleFrom,'api');
- assert.equal(apifyLine(u),'Apify account usage, all runs: $0.95 of the $22 account limit (Oct 6 – Nov 5)');
+ assert.equal(apifyLine(u),'Apify account usage, all runs: $0.95 of the $22 account limit (Oct 1 – Oct 31)');
  assert.equal(parseLimits({data:{current:{}}}),null);
  assert.equal(parseLimits(null),null);
 });
@@ -47,7 +47,7 @@ test('falls back to tracked spend when the API fails, errors, or there is no tok
   resetUsageCache();
   const u=await apifyUsage(db,env,{now,fetchImpl});
   assert.equal(u.source,'tracked');assert.equal(u.spentUsd,1.25);assert.equal(u.cycleFrom,'budget guard');
-  assert.equal(apifyLine(u),'Apify spend this app reserved for its own runs: $1.25 of its $10.00 budget (Oct 6 – Nov 5); account-wide usage unavailable');
+  assert.equal(apifyLine(u),'Apify spend this app reserved for its own runs: $1.25 of its $10.00 budget (Oct 1 – Oct 31); account-wide usage unavailable');
  }
 });
 

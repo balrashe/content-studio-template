@@ -136,7 +136,10 @@ test('Move on prefers a format cooling for competitors since last week', () => {
 test('The page shows the stats strip, the ranked formats, the scrape advice and the chart', () => {
  const posts = [...many(5, {creative: 'save_these', views: 4000, creator: 'a'}), ...many(5, {creative: 'how_to', views: 1000, creator: 'b'}), ...many(10, {creator: 'off', nicheFit: 0.05})];
  const html = renderToStaticMarkup(React.createElement(Decode, {posts, days: 30, data: {mode: 'fixture', now: '2026-10-01T12:00:00Z', posts}, onOpen() {}, platform: 'All platforms', onPlatform() {}, onSave() {}, onQueueStatus() {}, onSync() {}, busy: false}));
- assert.match(html, /VIDEOS DECODED/);
+ assert.match(html, /Videos decoded/); assert.match(html, /Winning format/);
+ // The editorial split: the list on the left, the Inspector beside it, showing the winner's biggest video until one is picked.
+ assert.match(html, /<div class="dc-split"><div class="dc-main">/); assert.match(html, /<aside class="dc-inspector" aria-label="Inspector"/);
+ assert.match(html, /OPENING HOOK/);
  assert.match(html, /Every format, ranked by usual views/);
  assert.doesNotMatch(html, /[Mm]edian views|watchlist median/, "the page says usual, as every other page does");
  assert.match(html, /Save these N sites/);
@@ -174,10 +177,10 @@ test('A new snapshot records coverage, label rules and scope; an incomplete or l
  assert.deepEqual([saved.labelled, saved.uncertain, saved.label_version, saved.min_confidence, saved.platform], [7, 2, LABEL_VERSION, MIN_CREATIVE_CONFIDENCE, 'All platforms']);
  const page = {days: 30, platform: 'All platforms', labelVersion: LABEL_VERSION};
  assert.equal(incomparable(saved, page), null);
- // A saved week from before coverage was recorded: 300 videos, 20 of them in a format.
- const w40 = {week: '2026-W40', saved_at: '2026-10-02T10:00:00.000Z', window_days: 30, watchlist_median: 15000, videos: 300, formats: [{key: 'save_these', videos: 20, median: 30000, ratio: 2}, {key: 'none', videos: 280, median: 15000, ratio: 1}]};
+ // The real W40 row: 323 videos saved before coverage was recorded, 22 of them in a format.
+ const w40 = {week: '2026-W40', saved_at: '2026-10-01T19:45:17.000Z', window_days: 30, watchlist_median: 15000, videos: 323, formats: [{key: 'save_these', videos: 22, median: 30000, ratio: 2}, {key: 'none', videos: 301, median: 15000, ratio: 1}]};
  assert.match(incomparable(w40, page), /W40 was saved before label coverage was recorded/);
- assert.match(incomparable({...saved, labelled: 20, videos: 300}, page), /only 7% of videos labelled/);
+ assert.match(incomparable({...saved, labelled: 22, videos: 323}, page), /only 7% of videos labelled/);
  assert.match(incomparable({...saved, label_version: LABEL_VERSION - 1}, page), /older Jev label rules/);
  assert.match(incomparable(saved, {...page, days: 7}), /covers 30 days on all platforms/);
  assert.match(incomparable(saved, {...page, platform: 'TikTok'}), /Set the page to match/);
@@ -186,7 +189,7 @@ test('A new snapshot records coverage, label rules and scope; an incomplete or l
 test('"Since last week" picks the latest earlier snapshot and gives a reason instead of a change when it does not match', () => {
  const posts = [...many(5, {creative: 'save_these', creativeConfidence: 0.9, views: 4000}), ...many(5, {creative: 'how_to', creativeConfidence: 0.9, views: 1000, creator: 'b'})];
  const page = {days: 30, platform: 'All platforms', labelVersion: LABEL_VERSION};
- const w40 = {week: '2026-W40', saved_at: '2026-10-02T10:00:00.000Z', window_days: 30, watchlist_median: 2500, videos: 10, formats: [{key: 'save_these', videos: 1, median: 4000, ratio: 0.5}]};
+ const w40 = {week: '2026-W40', saved_at: '2026-10-01T19:45:17.000Z', window_days: 30, watchlist_median: 2500, videos: 10, formats: [{key: 'save_these', videos: 1, median: 4000, ratio: 0.5}]};
  const w41 = snapshotOf(decode(posts), new Date('2026-10-05T15:00:00Z'), 30, LABEL_VERSION);
  // This week's own snapshot is never "last week".
  const thisWeek = {...w41, week: '2026-W42'};
@@ -217,7 +220,7 @@ test('A thinly labelled current window is not compared with a fully labelled sna
 });
 
 test('The weekly snapshot counts the same 30 studio time calendar days as the page, not a rolling 720 hours', async () => {
- const rows = [stored({published_at: '2026-09-08T10:00:00.000Z'}), stored({published_at: '2026-09-10T04:30:00.000Z'}), stored({published_at: '2026-10-09T11:00:00.000Z'})];
+ const rows = [stored({published_at: '2026-09-09T13:17:39.000Z'}), stored({published_at: '2026-09-10T04:30:00.000Z'}), stored({published_at: '2026-10-09T11:00:00.000Z'})];
  const db = postsDb(rows);
  // Oct 9 12:00Z: the rolling window reached back to Sep 9 12:00Z; the page starts at Sep 10, studio time.
  await saveWeeklyDecode(db, new Date('2026-10-09T12:00:00Z'));
@@ -225,44 +228,44 @@ test('The weekly snapshot counts the same 30 studio time calendar days as the pa
 });
 
 // ---- Lane BI: "today" and "7 days" looked broken. Reproduced on local D1 2026-10-12 15:00 studio time:
-// today had 0 collected videos (the newest was posted the evening before; competitors are scraped at
-// 8:20), and 7 days had 81 competitor videos of which 54 had a view count and only 5 a current Jev
+// today had 0 collected videos (the newest was posted the evening before; competitors are scraped in
+// the morning), and 7 days had 81 competitor videos of which 54 had a view count and only 5 a current Jev
 // label, so no format reached 5 labelled videos and the page showed a blank ranking with no reason.
 const facts = (over) => ({days: 7, now: '2026-10-12T19:00:00Z', source: 'competitors', inWindow: 0, unmeasured: 0, result: decode([]), newest: null, jev: null, ...over});
 
 test('Today with nothing collected says why instead of a generic empty page', () => {
- const n = windowNotice(facts({days: 1, newest: '2026-10-11T17:45:00Z'}));
+ const n = windowNotice(facts({days: 1, newest: '2026-10-11T22:04:20Z'}));
  assert.equal(n.tone, 'empty');
  assert.match(n.title, /No competitor video posted today \(studio time\) has been collected yet/);
- assert.match(n.lines.join(' '), /newest competitor video collected was posted Sun, Oct 11, 1:45/);
- assert.match(n.lines.join(' '), /8:20 studio time/);
+ assert.match(n.lines.join(' '), /newest competitor video collected was posted Sun, Oct 11, 6:04/);
+ assert.match(n.lines.join(' '), /on your Apify schedule/);
 });
 
 test('A window with videos but too few Jev labels explains the coverage instead of showing a blank ranking', () => {
- // A 7-day window with few labels: 50 measured, 5 labelled, 20 without a view count, Jev not configured.
- const result = decode([...many(5, {creative: 'how_to', creator: 'b'}), ...many(45, {creative: null})]);
- const n = windowNotice(facts({inWindow: 70, unmeasured: 20, result, jev: {configured: false, newestLabelAt: '2026-10-08T10:15:00Z'}}));
+ // The real 7-day window: 54 measured, 5 labelled, 22 without a view count, Jev not configured locally.
+ const result = decode([...many(5, {creative: 'how_to', creator: 'b'}), ...many(49, {creative: null})]);
+ const n = windowNotice(facts({inWindow: 76, unmeasured: 22, result, jev: {configured: false, newestLabelAt: '2026-10-08T13:54:00Z'}}));
  assert.equal(result.winner.key, 'how_to', 'five labelled videos in one format do rank it');
  assert.equal(n.tone, 'info');
- assert.match(n.title, /Ranked on 5 of 50 videos \(10% labelled by Jev\)/);
- const thin = decode([...many(4, {creative: 'how_to'}), v({creative: 'save_these'}), ...many(45, {creative: null})]);
- const t = windowNotice(facts({inWindow: 70, unmeasured: 20, result: thin, jev: {configured: false, newestLabelAt: null}}));
+ assert.match(n.title, /Ranked on 5 of 54 videos \(9% labelled by Jev\)/);
+ const thin = decode([...many(4, {creative: 'how_to'}), v({creative: 'save_these'}), ...many(49, {creative: null})]);
+ const t = windowNotice(facts({inWindow: 76, unmeasured: 22, result: thin, jev: {configured: false, newestLabelAt: null}}));
  assert.equal(t.tone, 'thin');
- assert.match(t.title, /Jev has confidently labelled 5 of 50 competitor videos in the last 7 days \(10%\), so no format can be ranked yet/);
+ assert.match(t.title, /Jev has confidently labelled 5 of 54 competitor videos in the last 7 days \(9%\), so no format can be ranked yet/);
  assert.match(t.lines.join(' '), /not connected here \(no key\)/);
  assert.doesNotMatch(t.lines.join(' '), /TYPESAFE_API_KEY/);
- assert.match(t.lines.join(' '), /20 more videos have no view count yet/);
+ assert.match(t.lines.join(' '), /22 more videos have no view count yet/);
  assert.doesNotMatch(t.lines.join(' '), /Pick 30 days/, 'not offered when 30 days has no more labelled videos');
- assert.match(windowNotice(facts({inWindow: 70, result: thin, longerSure: 40})).lines.join(' '), /Pick 30 days: it has 40 confidently labelled videos/);
+ assert.match(windowNotice(facts({inWindow: 76, result: thin, longerSure: 40})).lines.join(' '), /Pick 30 days: it has 40 confidently labelled videos/);
 });
 
 test('Decode says what the labeller has really done, scoped to the videos being decoded', () => {
- // A window of competitor videos with none labelled, a labeller that never ran on this database and a backlog waiting,
- // and a newest competitor label on an older video (the newest label overall was on an own post).
+ // 2026-11-13: 33 competitor videos in 7 days, none labelled, the hourly job never ran here, 416 waiting,
+ // and the newest competitor label was on a video posted Oct 8 (the newest label overall was on an own post).
  const result = decode(many(33, {creative: null}));
- const n = windowNotice(facts({inWindow: 33, result, jev: {configured: true, lastRunAt: null, backlog: 400, lastError: null}, newestLabelled: '2026-10-08T15:00:00Z', longerSure: 0}));
+ const n = windowNotice(facts({inWindow: 33, result, jev: {configured: true, lastRunAt: null, backlog: 416, lastError: null}, newestLabelled: '2026-10-08T15:00:00Z', longerSure: 0}));
  const text = n.lines.join(' ');
- assert.match(text, /no recorded run on this database, so 400 videos are waiting for a label/);
+ assert.match(text, /no recorded run on this database, so 416 videos are waiting for a label/);
  assert.match(text, /newest competitor video Jev has labelled was posted Thu, Oct 8/);
  assert.doesNotMatch(text, /as they arrive|Pick 30 days/);
  assert.match(windowNotice(facts({inWindow: 33, result, jev: {configured: true, lastRunAt: '2026-10-12T17:45:00Z', backlog: 2}})).lines.join(' '), /last ran Mon, Oct 12, 1:45 p\.m\. studio time, so 2 videos are waiting/);
@@ -348,10 +351,15 @@ test('The projected rows hash a post exactly as inputHash does on the parsed pos
 const page = (over) => renderToStaticMarkup(React.createElement(Decode, {data: {mode: 'fixture', now: '2026-10-12T19:00:00Z', posts: over.all ?? over.posts}, posts: over.posts, days: over.days, platform: 'All platforms', onOpen() {}}));
 
 test('The page shows the explanation, the source switch and the new filter on an empty or thin window', () => {
- const today = page({posts: [], all: [v({publishedAt: '2026-10-11T17:45:00Z'})], days: 1});
+ const today = page({posts: [], all: [v({publishedAt: '2026-10-11T22:04:20Z'})], days: 1});
  assert.match(today, /No competitor video posted today \(studio time\) has been collected yet/);
  assert.match(today, /aria-label="Video source"/);
- assert.match(today, /Outside.*Your watchlist.*Both/s, 'Outside comes first and the watchlist is named as such');
+ assert.match(today, /Outside.*Watchlist.*Both/s, 'Outside comes first and the watchlist is named as such');
+ assert.match(today, /role="switch" aria-checked="false"/, 'the new-since-yesterday filter is a small switch');
+ assert.ok(!/aria-label="Topic"/.test(today), 'the topic only matters for outside videos, so the Watchlist view has no topic segments');
+ // The window notice is one short pill; its detail is behind an "i", not in a paragraph.
+ assert.match(today, /<span class="dc-pill">No competitor video posted today \(studio time\) has been collected yet<\/span><details class="cw-info">/);
+ assert.ok(!/class="dc-notice/.test(today) && !/class="cw-page-lede"/.test(today), 'no lede and no stacked notice');
  assert.match(today, /Collected since yesterday/);
  assert.ok(!today.includes('No posts in this window'), 'the generic empty text is replaced by the reason');
  const fresh = [...many(4, {creative: 'how_to', firstSeenAt: '2026-10-12T12:40:00Z'}), ...many(30, {creative: null})];
@@ -365,11 +373,109 @@ test('The page shows the explanation, the source switch and the new filter on an
 test('The format table lists competitor formats only, never a row of zeros for a format only the owner makes', () => {
  const mixed = [...many(5, {creative: 'how_to'}), ...many(5, {creative: 'save_these', views: 3000}), ...many(3, {creative: 'news_drop', own: true, creator: 'me'})];
  const html = page({posts: mixed, days: 30});
- const table = html.slice(html.indexOf('THE PROOF'), html.indexOf('RECOMPUTED ON EVERY LOAD'));
+ const table = html.slice(html.indexOf('THE PROOF'), html.indexOf('How much of each creator is in your niche'));
  assert.match(table, /Save these/);
  assert.doesNotMatch(table, /just dropped/, 'an own-only format is not a ranked row');
 });
 
 test('Decode opens on 30 days by default, so the Outside picture is never empty on first load (a window the owner picks still sticks)', () => {
  assert.match(readFileSync(new URL('../components/content-workspace/index.tsx', import.meta.url), 'utf8'), /decode:30,/);
+});
+
+/* ------------------------------------------------------------------ Any topic */
+
+const O = await import('../lib/content-workspace/decode.ts');
+const {ownerScreen} = await import('../lib/jev-deep.ts');
+/** An outside video as /api/decode returns it, with Jev's four answers and the screen the server computed from them, the owner's word applied. */
+const outsideVideo = (id, answers = {}, over = {}) => {
+ const a = {ai_tech: 0.9, english: 0.95, talking_head: 0.9, skit: 0.05, ...answers};
+ return {id, source: 'instagram', platform: 'Instagram', creator: 'maker-' + id, title: 't', text: 't', url: null, views: 1000, likes: 50, comments: 1, published_at: '2026-11-14T12:00:00Z', first_seen_at: '2026-11-14T12:00:00Z', thumbnail: null, found_by: 'x', label: null,
+  language: 'en', duration: 40, music: false, deep: {...a, owner_relevance: 0.5, hook_type: 'none', hook_confidence: 0.5, dropoff_risk: null, dropoff_confidence: null, screen: ownerScreen(a, over.owner_niche ?? null)}, ...over};
+};
+const FIXTURE = {
+ kept: outsideVideo('kept'),
+ // Jev's only objection is that it is not about AI: the video the owner has never seen because the niche screen dropped it.
+ aiOnly: outsideVideo('aiOnly', {ai_tech: 0.05}),
+ aiUnsure: outsideVideo('aiUnsure', {ai_tech: 0.5}),
+ nonEnglish: outsideVideo('nonEnglish', {ai_tech: 0.05, english: 0.04}),
+ nobodyTalking: outsideVideo('nobodyTalking', {ai_tech: 0.05, talking_head: 0.1}),
+ talkingUnsure: outsideVideo('talkingUnsure', {ai_tech: 0.05, talking_head: 0.5}),
+ skit: outsideVideo('skit', {ai_tech: 0.05, skit: 0.9}),
+ captionNotEnglish: outsideVideo('captionNotEnglish', {ai_tech: 0.05}, {language: 'es'}),
+ tooShort: outsideVideo('tooShort', {ai_tech: 0.05}, {duration: 10}),
+ licensedMusic: outsideVideo('licensedMusic', {ai_tech: 0.05}, {music: true}),
+ ownerOut: outsideVideo('ownerOut', {ai_tech: 0.05}, {owner_niche: {verdict: 'out', scope: 'video'}}),
+ ownerIn: outsideVideo('ownerIn', {ai_tech: 0.05}, {owner_niche: {verdict: 'in', scope: 'video'}}),
+ unchecked: outsideVideo('unchecked', {}, {deep: null}),
+ unreadable: (() => {const v = outsideVideo('unreadable', {ai_tech: 0.05}); return {...v, deep: {...v.deep, english: null}};})(),
+};
+const ALL = Object.values(FIXTURE);
+
+test('Niche mode is exactly what it was: the default, the explicit "niche" and a stray argument all read the same, and no count is added', () => {
+ for (const v of ALL) {
+  assert.equal(O.outsideKept(v, 'niche'), O.outsideKept(v), v.id);
+  assert.equal(O.screenVerdict(v, 'niche'), O.screenVerdict(v), v.id);
+ }
+ // `list.filter(outsideKept)` hands the index in as a second argument; it must not switch the topic on.
+ assert.deepEqual(ALL.filter(O.outsideKept).map(v => v.id), ['kept', 'ownerIn']);
+ assert.deepEqual(O.outsideCounts(ALL), O.outsideCounts(ALL, 'niche'));
+ assert.equal('unreadable' in O.outsideCounts(ALL), false, 'the extra count exists only in "any"');
+ assert.deepEqual(O.outsideCounts(ALL), {kept: 2, unsure: 1, dropped: 6, unchecked: 1, language: 1, short: 1, music: 1, owner_out: 1}, 'niche mode counts: the unreadable label and every non-niche drop are plain Jev drops, as before');
+ assert.match(O.leftOutLine(O.outsideCounts(ALL), 'today'), /^Outside videos today: 2 kept by Jev and ranked below\. Left out:/);
+ assert.equal(O.leftOutLine(O.outsideCounts(ALL), 'today'), O.leftOutLine(O.outsideCounts(ALL), 'today', 'niche'));
+});
+
+test('Any topic keeps a video dropped only for failing the niche question, and still drops non-English, nobody talking, skits and the free cuts', () => {
+ const kept = id => O.outsideKept(FIXTURE[id], 'any');
+ assert.equal(kept('kept'), true);
+ assert.equal(kept('aiOnly'), true, 'dropped only for "not about AI or tech": now drawn');
+ assert.equal(kept('aiUnsure'), true, 'unsure only about the niche: now drawn');
+ assert.equal(kept('nonEnglish'), false, 'a stored English answer of "no" still drops it');
+ assert.equal(kept('captionNotEnglish'), false, 'the free language cut still applies');
+ assert.equal(kept('nobodyTalking'), false);
+ assert.equal(kept('talkingUnsure'), false, 'unsure about someone talking is not kept, as in niche mode');
+ assert.equal(kept('skit'), false);
+ assert.equal(kept('tooShort'), false);
+ assert.equal(kept('licensedMusic'), false);
+ assert.equal(kept('ownerOut'), false, 'his own "not my niche" still leaves a video out');
+ assert.equal(kept('ownerIn'), true);
+ assert.equal(kept('unchecked'), false, 'a video Jev has not been asked about is never guessed');
+ assert.equal(kept('unreadable'), false, 'a label with an unreadable answer is left out, not assumed to pass');
+ assert.deepEqual(ALL.filter(v => O.outsideKept(v, 'any')).map(v => v.id), ['kept', 'aiOnly', 'aiUnsure', 'ownerIn']);
+ // The niche mode drew none of the extra ones.
+ assert.deepEqual(ALL.filter(v => O.outsideKept(v, 'niche')).map(v => v.id), ['kept', 'ownerIn']);
+});
+
+test('Any topic counts what it leaves out, including the rows it cannot read, and the line says the topic was not checked', () => {
+ const c = O.outsideCounts(ALL, 'any');
+ assert.deepEqual(c, {kept: 4, unsure: 1, dropped: 3, unchecked: 1, language: 1, short: 1, music: 1, owner_out: 1, unreadable: 1});
+ const line = O.leftOutLine(c, 'in the last 7 days', 'any');
+ assert.match(line, /^Outside videos in the last 7 days, any topic: 4 kept by every check except the topic and ranked below\./);
+ assert.match(line, /1 whose stored answers could not be read/); assert.match(line, /1 you said not your niche/); assert.match(line, /3 dropped by Jev's screen/);
+ // A topic is read from the stored answers alone: the topic reading of a deep label never mutates the label it was given.
+ const before = JSON.stringify(FIXTURE.aiOnly.deep);
+ const under = O.topicDeep(FIXTURE.aiOnly.deep, 'any');
+ assert.equal(under.screen.verdict, 'kept'); assert.equal(under.ai_tech, 0.05, "Jev's own number is shown as it was");
+ assert.equal(JSON.stringify(FIXTURE.aiOnly.deep), before);
+ assert.equal(O.topicDeep(FIXTURE.aiOnly.deep, 'niche'), FIXTURE.aiOnly.deep);
+ assert.equal(O.topicDeep({...FIXTURE.aiOnly.deep, skit: undefined}, 'any'), null);
+});
+
+test('The page has a toolbar of source, topic, a switch and Teach niche, a closed More, and almost no standing prose', () => {
+ const live = renderToStaticMarkup(React.createElement(Decode, {data: {mode: 'live', now: '2026-10-12T19:00:00Z', posts: [v({publishedAt: '2026-10-11T22:04:20Z'})]}, posts: [], days: 7, platform: 'All platforms', onOpen() {}}));
+ assert.match(live, /aria-label="Topic"[^>]*><button aria-pressed="true">My niche<\/button><button aria-pressed="false">Any topic<\/button>/, 'My niche is the default topic');
+ assert.match(live, /<button type="button" class="cw-button cw-primary dc-teach">(<svg[^>]*>.*?<\/svg>)?Teach niche/, 'Teach niche is the primary button');
+ assert.ok(!/class="cw-page-lede"|class="dc-thesis"|dc-scroll-hint|class="dc-note/.test(live), 'the lede, the thesis, the sideways hint and the standing notes are gone');
+ // What is left outside the "i" and the "More" fold is labels, numbers and buttons: no run of explanatory sentences.
+ const shown = live.replace(/<details class="cw-info">.*?<\/details>/gs, '').replace(/<[^>]+>/g, ' ');
+ assert.ok((shown.match(/[a-z)][.!?](\s|$)/g) ?? []).length <= 2, 'visible sentences: ' + shown.replace(/\s+/g, ' ').trim());
+ const posts = [...many(5, {creative: 'save_these', views: 4000}), ...many(5, {creative: 'how_to', views: 1000, creator: 'b'})];
+ const html = page({posts, days: 30});
+ assert.match(html, /<details class="dc-more"><summary>More<\/summary>/, 'More is closed by default (no open attribute)');
+ for (const word of ['THE PROOF', 'STOP DOING', 'MOVE ON FROM', 'SINCE LAST WEEK', 'How much of each creator is in your niche']) assert.ok(html.indexOf('<summary>More</summary>') < html.indexOf(word), word + ' is inside More');
+ assert.ok(html.indexOf('Videos decoded') > 0 && html.indexOf('Videos decoded') < html.indexOf('<summary>More</summary>'), 'the four numbers sit above More');
+ assert.match(html, /<details class="cw-info"><summary aria-label="About the picture"/);
+ // The formats that win are bars on the page itself, not in More: a label, a multiple and a bar each, called formats only.
+ assert.ok(html.indexOf('Formats that win') > 0 && html.indexOf('Formats that win') < html.indexOf('<summary>More</summary>'), 'the bars sit above More');
+ assert.match(html, /class="dc-fbar"/);
 });

@@ -1,0 +1,145 @@
+{
+  "note": "EXAMPLE DATA. UGC clients are brands you post for. Replace the fake clients and accounts below with your own. Read from OneUp (lib/ugc.ts) into ugc_posts and ugc_accounts, never into posts, so UGC numbers can never move your own account numbers. `id` is platform plus handle and never changes; move an account to another client by editing `client` alone. `oneup_id` is the OneUp social_network_id; an account without one is listed as not connected, with no stats. A client with `free: true` is your own unpaid accounts: counted in followers, posts and views, never in earnings. Platform null means the platform is not known yet (the account is listed, with no link and no data).",
+  "clients": [
+    {
+      "id": "client_a",
+      "name": "Client A",
+      "oneup_category": null
+    },
+    {
+      "id": "client_b",
+      "name": "Client B",
+      "oneup_category": null
+    },
+    {
+      "id": "client_c",
+      "name": "Client C",
+      "oneup_category": null
+    },
+    {
+      "id": "client_d",
+      "name": "Client D",
+      "oneup_category": null
+    },
+    {
+      "id": "free",
+      "name": "Free / own",
+      "oneup_category": null,
+      "free": true
+    },
+    {
+      "id": "unassigned",
+      "name": "Unassigned",
+      "oneup_category": null
+    }
+  ],
+  "accounts": [
+    {
+      "id": "instagram-example_ugc_01",
+      "client": "client_a",
+      "platform": "Instagram",
+      "handle": "example_ugc_01",
+      "url": "https://www.instagram.com/example_ugc_01",
+      "oneup_id": "25495142040561014"
+    },
+    {
+      "id": "tiktok-example_ugc_01",
+      "client": "client_a",
+      "platform": "TikTok",
+      "handle": "example_ugc_01",
+      "url": "https://www.tiktok.com/@example_ugc_01",
+      "oneup_id": "_6785KIcrr3EVRQYnPkuXrHcb9EUf0oyT_86"
+    },
+    {
+      "id": "youtube-example_ugc_01_yt",
+      "client": "client_a",
+      "platform": "YouTube",
+      "handle": "example_ugc_01_yt",
+      "url": "https://www.youtube.com/@example_ugc_01_yt",
+      "oneup_id": "KV6bGs13Q-W0ZKPZWF7vyBXj"
+    },
+    {
+      "id": "instagram-example_ugc_02",
+      "client": "client_b",
+      "platform": "Instagram",
+      "handle": "example_ugc_02",
+      "url": "https://www.instagram.com/example_ugc_02",
+      "oneup_id": "25560357245217951"
+    },
+    {
+      "id": "tiktok-example_ugc_02",
+      "client": "client_b",
+      "platform": "TikTok",
+      "handle": "example_ugc_02",
+      "url": "https://www.tiktok.com/@example_ugc_02",
+      "oneup_id": "_678s2u-6rtKOnspm5ND8eB7q0SnWW8yXzBV"
+    },
+    {
+      "id": "youtube-example_ugc_03",
+      "client": "client_b",
+      "platform": "YouTube",
+      "handle": "example_ugc_03",
+      "url": "https://www.youtube.com/@example_ugc_03",
+      "oneup_id": "KV2oVVOdmNjj5wuM7T_tGLr0"
+    },
+    {
+      "id": "instagram-example_ugc_04",
+      "client": "client_c",
+      "platform": "Instagram",
+      "handle": "example_ugc_04",
+      "url": "https://www.instagram.com/example_ugc_04",
+      "oneup_id": "25127139532378866"
+    },
+    {
+      "id": "tiktok-example_ugc_04",
+      "client": "client_c",
+      "platform": "TikTok",
+      "handle": "example_ugc_04",
+      "url": "https://www.tiktok.com/@example_ugc_04",
+      "oneup_id": "_678hu1PR7Ih3fYlRj7m8atCR1VrpPcWdFc6"
+    },
+    {
+      "id": "youtube-example_ugc_04_yt",
+      "client": "client_c",
+      "platform": "YouTube",
+      "handle": "example_ugc_04_yt",
+      "url": "https://www.youtube.com/@example_ugc_04_yt",
+      "oneup_id": "KVLVPD996YjmwhpFGAZdFwQe"
+    },
+    {
+      "id": "instagram-example_ugc_05",
+      "client": "client_d",
+      "platform": "Instagram",
+      "handle": "example_ugc_05",
+      "url": "https://www.instagram.com/example_ugc_05",
+      "oneup_id": "25897986688249228"
+    },
+    {
+      "id": "instagram-example_ugc_06",
+      "client": "free",
+      "platform": "Instagram",
+      "handle": "example_ugc_06",
+      "url": "https://www.instagram.com/example_ugc_06",
+      "oneup_id": null,
+      "note": "Free own account. Not connected to OneUp, so no stats."
+    },
+    {
+      "id": "tiktok-example_ugc_06",
+      "client": "free",
+      "platform": "TikTok",
+      "handle": "example_ugc_06",
+      "url": "https://www.tiktok.com/@example_ugc_06",
+      "oneup_id": null,
+      "note": "Free own account. Not connected to OneUp, so no stats."
+    },
+    {
+      "id": "instagram-example_ugc_07",
+      "client": "unassigned",
+      "platform": "Instagram",
+      "handle": "example_ugc_07",
+      "url": "https://www.instagram.com/example_ugc_07",
+      "oneup_id": null,
+      "note": "your_handle builds line, Instagram. Not connected to OneUp, so no stats."
+    }
+  ]
+}

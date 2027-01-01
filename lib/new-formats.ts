@@ -50,7 +50,9 @@ type Fetcher=(input:string,init?:RequestInit)=>Promise<Response>;
 /* ---------------------------------------------------------------- config */
 
 export type FormatsConfig=FormatsRules&{enabled:boolean;every_days:number;hour:number;region:string;published_within_days:number;results_per_query:number;
- max_queries_per_sweep:number;max_units_per_sweep:number;queries:string[];jev_cap_per_sweep:number;haiku_cap_per_sweep:number;jev_per_tick:number;haiku_per_tick:number;
+ max_queries_per_sweep:number;max_units_per_sweep:number;queries:string[];
+ /** Wide group of YouTube searches (lib/wide-rotation.ts), rotated in with `queries` while WIDE_DISCOVERY_ENABLED is "1"; `wide_share` of a sweep's searches come from it. Absent: none. */
+ wide_queries?:string[];wide_share?:number;jev_cap_per_sweep:number;haiku_cap_per_sweep:number;jev_per_tick:number;haiku_per_tick:number;
  keep_days:number;watchlist_window_days:number;instagram:InstagramConfig;
  /** Production formats (lib/production-formats.ts) the owner does not want listed; `excluded_ignored` are ids in the file this code does not know. */
  excluded_formats:string[];excluded_ignored:string[];prod_cap_per_sweep:number;prod_per_tick:number;
@@ -69,6 +71,7 @@ export function readFormatsConfig(raw:unknown):FormatsConfig{
   enabled:r.enabled!==false&&queries.length>0,every_days:intIn(r.every_days,3,1,30),hour:intIn(r.hour,11,0,23),
   region:typeof r.region==='string'&&/^[A-Z]{2}$/.test(r.region)?r.region:'US',published_within_days:intIn(r.published_within_days,7,1,30),
   results_per_query:intIn(r.results_per_query,25,1,50),max_queries_per_sweep:intIn(r.max_queries_per_sweep,8,1,12),max_units_per_sweep:intIn(r.max_units_per_sweep,1000,0,2000),queries,
+  wide_queries:[...new Set((Array.isArray(r.wide_queries)?r.wide_queries:[]).filter((q):q is string=>typeof q==='string').map(q=>q.trim()).filter(Boolean))].filter(q=>!queries.includes(q)).slice(0,40),wide_share:numIn(r.wide_share,0.5,0,1),
   shortlist:{min_views:intIn(s.min_views,50000,0,1e9),min_views_per_hour:numIn(s.min_views_per_hour,400,0,1e9),max:intIn(s.max,30,1,100)},
   account_check:{max_channels:intIn(a.max_channels,15,0,50),recent_uploads:intIn(a.recent_uploads,30,1,50),min_prior_posts:intIn(a.min_prior_posts,8,1,50),settled_hours:intIn(a.settled_hours,48,0,720)},
   viral_rule:{min_multiple:numIn(v.min_multiple,3,1,1000),max_prior_share:numIn(v.max_prior_share,0.25,0,1)},

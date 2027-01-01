@@ -1,10 +1,13 @@
 import {statSync,existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
-// The deployed Worker's address. Set STUDIO_URL in .env.local (for example https://content-studio.your-subdomain.workers.dev).
-const endpoint=(process.env.STUDIO_URL||'https://your-worker.your-subdomain.workers.dev').replace(/\/+$/,'')+'/api/sync';
+// STUDIO_URL (the address of your own deployed Worker) has no default: the credentials are only ever sent to it.
 export async function syncHosted(env=process.env,request=fetch){
  const names=['CF_ACCESS_CLIENT_ID','CF_ACCESS_CLIENT_SECRET','INGEST_TOKEN'];
+ const url=env.STUDIO_URL?.trim().replace(/\/+$/,'');
+ if(!url)throw new Error('STUDIO_URL is not set. Put the address of your deployed Worker in .env.local.');
+ if(!url.startsWith('https://'))throw new Error('STUDIO_URL must start with https://.');
+ const endpoint=url+'/api/sync';
  const missing=names.filter(name=>!env[name]?.trim());
  if(missing.length)throw new Error('Machine ingest is not configured: missing '+missing.join(', ')+'.');
  let response;
@@ -24,7 +27,7 @@ export async function syncHosted(env=process.env,request=fetch){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
-  if(existsSync('.env.local')&&(statSync('.env.local').mode&0o077)!==0)throw new Error('Protect .env.local with chmod 600 before using machine credentials.');
+  if(process.platform!=='win32'&&existsSync('.env.local')&&(statSync('.env.local').mode&0o077)!==0)throw new Error('Protect .env.local with chmod 600 before using machine credentials.');
   const result=await syncHosted();
   console.log(`HTTP ${result.status}; imported/processed ${result.imported}; skipped snapshots ${result.skipped_snapshots??'unknown'}. Imported is not a net-new row count.`);
  }catch(error){console.error(error.message);process.exitCode=1;}

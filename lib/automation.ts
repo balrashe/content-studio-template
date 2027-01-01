@@ -12,6 +12,7 @@ import {labelAndRecord} from './jev-labels';
 import {labelRowsOnce} from './label-rows';
 import {saveWeeklyDecodes} from './decode-weekly';
 import {decodeOutsideTick,outsideReserve} from './decode-outside';
+import {wideSwitchedOn} from './wide-rotation';
 import {syncOneUp} from './oneup';
 import {syncUgc} from './ugc';
 import {refreshAndRecord} from './hot-now';
@@ -145,7 +146,7 @@ export async function scheduledCollection(db:D1Database,env:Env,now=new Date()){
  // records its outcome (or a missing key) in daily_jobs as jev:health for the dashboard.
  // While outside videos, or competitor posts waiting for a deep label, need Jev the post labeller leaves them a share of its cap
  // (outsideReserve), so a post backlog cannot starve them. The tick's Jev calls stay inside the same cap: slots move, none are added.
- const jev=await labelAndRecord(db,env,now,{signal:AbortSignal.timeout(60000),rows,reserve:()=>outsideReserve(db,now,{rows})});
+ const jev=await labelAndRecord(db,env,now,{signal:AbortSignal.timeout(60000),rows,reserve:()=>outsideReserve(db,now,{rows,wide:wideSwitchedOn(env)})});
  // Hot now reads free sources and scores new items with Jev, so it runs every hour whatever Apify
  // did and before its error is thrown. Never throws; its outcome is the hot:health row.
  await refreshAndRecord(db,env,now,{signal:AbortSignal.timeout(60000)});

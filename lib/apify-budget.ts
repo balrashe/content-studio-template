@@ -1,3 +1,4 @@
+import {BILLING_CYCLE_DAY} from './settings.ts';
 /**
  * Apify spend guard.
  *
@@ -14,25 +15,22 @@ export type Cycle={start:Date;end:Date;key:string};
 const pad=(n:number)=>String(n).padStart(2,'0');
 
 /**
- * The Apify billing cycle containing `now`: it starts on the 6th at 00:00 UTC and runs to the next
- * 6th, exclusive. Sep 6 00:00Z through Oct 5 23:59:59Z is one cycle; Oct 6 00:00Z starts the next.
+ * The Apify billing cycle containing `now`: it starts on BILLING_CYCLE_DAY (lib/settings.ts) at 00:00 UTC
+ * and runs to the same day of the next month, exclusive.
  */
 export function billingCycle(now:Date|string=new Date()):Cycle{
  const d=now instanceof Date?now:new Date(now);
  const y=d.getUTCFullYear(),m=d.getUTCMonth(),day=d.getUTCDate();
  let startY=y,startM=m;
- if(day<6){startM=m-1;if(startM<0){startM=11;startY=y-1;}}
- const start=new Date(Date.UTC(startY,startM,6,0,0,0,0));
+ if(day<BILLING_CYCLE_DAY){startM=m-1;if(startM<0){startM=11;startY=y-1;}}
+ const start=new Date(Date.UTC(startY,startM,BILLING_CYCLE_DAY,0,0,0,0));
  let endY=startY,endM=startM+1;if(endM>11){endM=0;endY=startY+1;}
- const end=new Date(Date.UTC(endY,endM,6,0,0,0,0));
+ const end=new Date(Date.UTC(endY,endM,BILLING_CYCLE_DAY,0,0,0,0));
  return {start,end,key:`apify:cycle:${start.getUTCFullYear()}-${pad(start.getUTCMonth()+1)}-${pad(start.getUTCDate())}`};
 }
 
-/**
- * Every paid actor is refused until this instant, unless env overrides it. Set to the day after
- * the current Apify billing cycle closes, because this account is out of room until then.
- */
-export const DEFAULT_FREEZE_UNTIL='2026-10-06T00:00:00Z';
+/** No freeze unless APIFY_PAID_FREEZE_UNTIL names an ISO time; every paid start before it is refused. */
+export const DEFAULT_FREEZE_UNTIL:string|null=null;
 
 /** The active freeze deadline, or null when APIFY_PAID_FREEZE_UNTIL explicitly turns it off. */
 export function freezeUntilOf(env:Record<string,string|undefined>):string|null{

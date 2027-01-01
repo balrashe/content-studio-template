@@ -18,7 +18,7 @@ function load(fetch=()=>{throw new Error('Unexpected provider request');}){
 // Values built inside the vm belong to another realm, so compare them as plain JSON.
 const plain=v=>JSON.parse(JSON.stringify(v));
 const sources=JSON.parse(readFileSync(new URL('../config/sources.json',import.meta.url),'utf8')).sources;
-const modelSource=readFileSync(new URL('../lib/model.ts',import.meta.url),'utf8');
+const modelSource=readFileSync(new URL('../lib/roster.ts',import.meta.url),'utf8');
 
 // 2026-10-07 is a Wednesday; 2026-10-11 a Sunday. 11:45Z is 07:45 studio time in daylight time.
 test('weekdays: competitors read 1 day, own tasks 3 days, daily cap 10 per profile',()=>{

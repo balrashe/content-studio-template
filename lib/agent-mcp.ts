@@ -15,7 +15,7 @@ import table from '../mcp/src/agent-tools.json';
 
 export const SUPPORTED_PROTOCOLS=['2025-11-25','2025-06-18','2025-03-26'];
 export const SERVER_INFO={name:'content-studio',title:'Content Studio',version:'1.0.0'};
-const INSTRUCTIONS='Read-only content intelligence for one creator: their own posts, a competitor watchlist, outliers and remake candidates. Start with what_should_i_record_today. Null means unknown, never zero. Writes (add_to_film_list) are off unless the server enables them.';
+const INSTRUCTIONS='Read-only content intelligence for @your_handle: your own posts, a competitor watchlist, outliers and remake candidates. Start with what_should_i_record_today. Null means unknown, never zero. Writes (add_to_film_list) are off unless the server enables them.';
 const MAX_BODY=100_000;
 const MAX_BATCH=10;
 const CAPTION=280;

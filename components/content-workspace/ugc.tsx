@@ -4,7 +4,7 @@ import {api,failureText} from '@/lib/client-api';
 import type {Platform} from '@/lib/content-workspace/model';
 import {isStale,summarize,totalFollowers,withinDays,type UgcAccountView,type UgcClient,type UgcPayload,type UgcPost} from '@/lib/ugc-model';
 import {allocatePayments,estimateClient,money,moneyFor,progressLabel,retainerProgress,reportedHeadline,reportedLabel,reportedTotals,termsFor,termsLabel,type PostEstimate,type Reported,type UgcPayment} from '@/lib/ugc-pay';
-import {Card,CardTitle,Dot,Empty,Notice,Segments,Skeleton,dateLabel,number,platformNames,usePaged,useToast} from './ui';
+import {Card,CardTitle,Dot,Empty,Notice,RowThumb,Segments,Skeleton,dateLabel,number,platformNames,usePaged,useToast} from './ui';
 import {ago as agoAt,dateTime,isoDay,measuredText,percent as percentOf,UNKNOWN} from '@/lib/format';
 import './ugc.css';
 
@@ -68,6 +68,7 @@ export function UgcAccounts({fixture}:{fixture:boolean}){
 
  if(fixture)return <Card className="cp-notice"><Dot color="var(--cw-gold)"/>UGC accounts read your live OneUp data, so the sample preview has nothing to show here.</Card>;
  if(loading)return <Skeleton/>;
+ if(data&&!data.clients.length&&!data.accounts.length)return <><Empty>No UGC clients yet. This page is for videos you make for other brands: add each client and account to config/ugc-accounts.json, and its pay terms to config/ugc-pay.json.</Empty></>;
  return <>
   {error&&<Notice onRetry={data?undefined:()=>{setLoading(true);setRetry(n=>n+1);}} onDismiss={()=>setError(null)}>{error}</Notice>}
   {stale&&<Notice kind="info">These accounts were last read {ago(lastRun)} ({dateTime(lastRun!)}). Windows count back from today, so posts since then are missing and an empty window is unknown, not zero. Refresh now re-reads the finished reads for free.</Notice>}
@@ -89,7 +90,7 @@ export function UgcAccounts({fixture}:{fixture:boolean}){
    <Card className="cp-metric"><div className="cw-eyebrow"><i style={{background:'var(--cw-green)'}}/>QUALIFYING VIDEOS</div><strong>{number(total.qualifying)}</strong><small>meet their client&apos;s view bar today; Paid means a logged payment</small></Card>
   </div>
   {reportedTotals(shownClients.filter(c=>!c.free).map(c=>({name:c.name,reported:termsFor(c.id).reported}))).map(t=><div key={t.source} className="cw-ugc-reported" title="Copied by hand from the app. Not money received, so not in Received or Owed.">{reportedHeadline(t)} · copied by hand from the app, last 30 days</div>)}
-  <div className="cp-source-line"><Dot color={accounts.some(a=>a.state?.last_status==='failed')||!lastRun||stale?'var(--cw-gold)':'var(--cw-green)'}/>Read from {[...new Set(accounts.filter(a=>a.state).map(a=>sourceName(a.state!.source)))].join(' and ')||'OneUp'} · last refreshed {ago(lastRun)} · kept apart from the your_handle numbers<button className="cw-button cw-small" onClick={refresh} disabled={refreshing}>{refreshing?'Refreshing…':'Refresh now (free)'}</button></div>
+  <div className="cp-source-line"><Dot color={accounts.some(a=>a.state?.last_status==='failed')||!lastRun||stale?'var(--cw-gold)':'var(--cw-green)'}/>Read from {[...new Set(accounts.filter(a=>a.state).map(a=>sourceName(a.state!.source)))].join(' and ')||'OneUp'} · last refreshed {ago(lastRun)} · kept apart from your own numbers<button className="cw-button cw-small" onClick={refresh} disabled={refreshing}>{refreshing?'Refreshing…':'Refresh now (free)'}</button></div>
   {shownClients.map(c=>{
    const mine=scoped.filter(s=>s.account.client===c.id),posts=mine.flatMap(s=>s.posts),sum=summarize(posts),terms=termsFor(c.id);
    const own=(data?.payments??[]).filter(p=>p.client===c.id),m=moneyFor(posts.map(shown),own.filter(p=>inLastDays(p.paid_on,days)),allocated);
@@ -185,7 +186,7 @@ function PostRow({post:p,estimate,paid}:{post:UgcPost;estimate:PostEstimate|unde
  const title=[p.missing_reason,estimate?.note,estimate?.unverified?'Projected only: '+estimate.unverified:null,kept].filter(Boolean).join('; ')||undefined;
  const amount=estimate?.high!=null?`${money(estimate.est)}–${money(estimate.high)}`:money(estimate?.est??null);
  return <a className={'cw-ugc-post'+(qualifies?' cw-ugc-qualifies':'')} href={p.url} target="_blank" rel="noreferrer" title={title}>
-  <span className="cw-thumbnail">{https(p.thumbnail)&&<img src={https(p.thumbnail)!} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e=>{(e.target as HTMLImageElement).style.visibility='hidden';}}/>}</span>
+  <RowThumb id={p.id} src={https(p.thumbnail)} url={p.url} alt={firstLine(p)}/>
   <span className="cw-ugc-post-copy"><span className="cw-ellipsis">{firstLine(p)}</span><small>{dateLabel(p.published_at)} · {number(p.likes)} likes · {number(p.comments)} comments</small>
    {qualifies&&<span className="cw-ugc-chips">{paid?<span className="cw-ugc-chip cw-ugc-paid">Paid</span>:<span className="cw-ugc-chip">Qualifies</span>}<span className="cw-ugc-est">{amount} est.</span>{estimate?.unverified&&<span className="cw-ugc-chip cw-ugc-projected">Projected</span>}</span>}</span>
   <strong>{p.views===null?<span className="cw-muted" title={p.missing_reason??'No view count'}>—</span>:number(p.views)}</strong>

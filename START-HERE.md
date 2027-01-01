@@ -20,25 +20,37 @@ free plan is enough.
 
 ### Part A: run it on your laptop (free, no accounts)
 
-- [ ] **1. Get the code.** Click **Use this template** on GitHub (or `git clone` it), then open a
+- [ ] **1. Get the code.** Download or `git clone` it, then open a
       terminal in the folder.
 - [ ] **2. Install and start it.**
       ```bash
       npm ci
+      ```
+      Make your two settings files. Windows PowerShell:
+      ```powershell
+      Copy-Item .dev.vars.example .dev.vars
+      Copy-Item .dev.vars.example .env.local
+      ```
+      Mac or Linux:
+      ```bash
       cp .dev.vars.example .dev.vars
       cp .dev.vars.example .env.local
+      ```
+      Then:
+      ```bash
       npm run db:init
       npm run dev
       ```
       Open http://localhost:5173. It loads empty and tells you what's missing. That's expected.
-- [ ] **3. Check your copy is healthy.** `npm run check && npm run test:logic`
+- [ ] **3. Check your copy is healthy.** Run `npm run check`, then `npm run test:logic`.
 
 ### Part B: make it yours (free)
 
-- [ ] **4. Add your handles and competitors.** Edit `lib/model.ts` (the `accounts` list) and
+- [ ] **4. Add your handles and competitors.** Edit `lib/roster.ts` (the `accounts` list) and
       `config/sources.json`. Replace `your_handle` and the `example_creator_*` entries.
-      Set your time zone in `lib/window.ts`. Re-run `npm run test:logic`: it tells you if the two
-      files disagree. → [SETUP part 2](docs/SETUP.md#2-put-in-your-own-accounts-and-competitors-free)
+      Set your time zone in `lib/settings.ts`. Run `npm run check:roster`: it tells you if the two
+      files disagree. Then stop `npm run dev` and run `npm run db:reset`, which empties the local
+      database so no rows for the example accounts stay behind. → [SETUP part 2](docs/SETUP.md#2-put-in-your-own-accounts-and-competitors-free)
 
 ### Part C: pull real data (Apify, paid per result)
 
@@ -47,9 +59,19 @@ free plan is enough.
       Apify Billing first.** → [SETUP part 3](docs/SETUP.md#3-apify-account-and-token-free-to-create-collection-is-billed-by-apify)
 - [ ] **6. Create the saved Apify tasks** (one per platform, own + competitors), schedule them,
       and paste each task id into `.dev.vars` / `.env.local`. Make up an `INGEST_TOKEN`
-      (`openssl rand -hex 32`). → [SETUP part 4](docs/SETUP.md#4-create-the-saved-tasks-billed-by-apify)
-- [ ] **7. First sync.** With `npm run dev` running:
-      `curl -s -X POST http://localhost:5173/api/sync -H "authorization: Bearer YOUR_INGEST_TOKEN"`.
+      (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) and put it in both files. → [SETUP part 4](docs/SETUP.md#4-create-the-saved-tasks-billed-by-apify)
+- [ ] **7. First sync.** With `npm run dev` running, open a second terminal and run:
+
+      ```powershell
+      # Windows PowerShell
+      Invoke-RestMethod -Method Post -Uri http://localhost:5173/api/sync -Headers @{Authorization='Bearer YOUR_INGEST_TOKEN'}
+      ```
+      
+      ```bash
+      # Mac or Linux
+      curl -s -X POST http://localhost:5173/api/sync -H "authorization: Bearer YOUR_INGEST_TOKEN"
+      ```
+
       Refresh the page. Your posts should show up.
 
 ### Part D: put it online, private to you (Cloudflare, free tier)
@@ -62,8 +84,10 @@ free plan is enough.
       run until they're set. → [SETUP part 6](docs/SETUP.md#6-protect-the-dashboard-with-cloudflare-access-free-for-up-to-50-users)
 - [ ] **10. Commit, push secrets, deploy.**
       ```bash
-      git add -A && git commit -m "my setup"
-      npm run deploy:secrets -- --dry-run
+      git init
+      git add -A
+      git commit -m "my setup"
+      node scripts/deploy-secrets.mjs --dry-run
       npm run deploy:secrets
       npx wrangler d1 migrations apply content-studio --remote
       npm run deploy

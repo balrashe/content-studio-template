@@ -23,7 +23,7 @@
 .nf-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface-0);border-radius:10px}
 .nf-chart-wrap{margin:0;display:flex;flex-direction:column;gap:6px}
 .nf-chart{position:relative;display:flex;align-items:flex-end;gap:3px;height:110px;border-bottom:1px solid var(--line-control)}
-.nf-col{flex:1;min-width:3px;background:rgba(20,18,15,.55);border-radius:2px 2px 0 0}
+.nf-col{flex:1;min-width:3px;background:rgba(11,12,16,.55);border-radius:2px 2px 0 0}
 .nf-col-this{background:var(--cw-orange)}
 .nf-col-unknown{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line-control) 3px 5px);box-shadow:inset 0 0 0 1px var(--line-control)}
 .nf-chart-base{position:absolute;left:0;right:0;border-top:1px dashed var(--text-2);pointer-events:none}

@@ -6,7 +6,8 @@
 # Apify API token (console.apify.com > Settings > Integrations). Needed for every sync.
 APIFY_TOKEN=
 # A password YOU invent (a long random string). Used only by machine calls to /api/import and /api/sync. It never spends money.
-# Make one with: openssl rand -hex 32     Worked example (placeholder): INGEST_TOKEN=9f2c...64 hex characters...e1
+# Make one with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+#     Worked example (placeholder): INGEST_TOKEN=9f2c...64 hex characters...e1
 INGEST_TOKEN=
 # TypeSafe key for the optional Jev labels (format, theme, niche fit). Blank = labels are skipped.
 TYPESAFE_API_KEY=
@@ -39,7 +40,7 @@ STUDIO_URL=
 
 # --- Access (who may open the deployed dashboard). Production values live in wrangler.jsonc "vars". ------------
 # "production" turns on the full Cloudflare Access check. Local dev sets development itself, so leave this blank locally.
-APP_ENV=
+# APP_ENV=  (leave this line commented out on your own machine)
 # Your Cloudflare Zero Trust team domain, for example https://your-team.cloudflareaccess.com
 ACCESS_TEAM_DOMAIN=
 # The AUD tag of the Access application that protects the dashboard.
@@ -82,6 +83,10 @@ APIFY_WINDOW_WEEKLY_DAY=sun
 # Posts per competitor profile on a daily and on the weekly pass.
 APIFY_CAP_DAILY_PER_PROFILE=10
 APIFY_CAP_WEEKLY_PER_PROFILE=25
+
+# Paid switches for the newer features (blank or 0 = off). Wide discovery widens the paid searches you already turned on; cover labels send each picture to Jev.
+WIDE_DISCOVERY_ENABLED=0
+JEV_COVERS_ENABLED=0
 
 # --- Paid switches (every one ships OFF). Exactly 1 turns a switch on; read README.md "Paid switches" first. -----
 # Daily automatic transcripts of outlier videos.

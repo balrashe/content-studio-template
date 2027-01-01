@@ -2,8 +2,8 @@
  * Scoped to the paid scrape dialog. It renders inside .cw-workspace, so every value is one of the
  * workspace tokens and reads the same under each theme without a per-theme override.
  */
-.cw-scrape-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(20,18,15,.38)}
-.cw-scrape{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:14px;padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--surface-0);color:var(--text-1);box-shadow:0 18px 50px rgba(20,18,15,.22)}
+.cw-scrape-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(11,12,16,.38)}
+.cw-scrape{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:14px;padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--surface-0);color:var(--text-1);box-shadow:0 18px 50px rgba(11,12,16,.22)}
 .cw-scrape header,.cw-scrape footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .cw-scrape h2{margin:0;font-size:18px}
 .cw-scrape p{margin:0;font-size:13px;line-height:1.5}

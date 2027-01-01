@@ -106,7 +106,7 @@ class ClientTests(unittest.TestCase):
     def test_non_json_and_network_errors(self):
         Handler.plan = {"body": "<html>"}
         self.assertEqual(self.fail_with(self.c.hot).code, "bad_response")
-        dead = ContentStudio(env=good_env(1), timeout=2, sleep=lambda s: None)
+        dead = ContentStudio(env=good_env(1), timeout=8, sleep=lambda s: None)
         e = self.fail_with(dead.hot)
         self.assertEqual(e.code, "network")
         self.assertNotIn(KEY, str(e))
@@ -197,7 +197,7 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(len(Handler.seen), 1)
 
     def test_write_retries_on_connection_refused_only(self):
-        dead = ContentStudio(env=good_env(1), timeout=2, sleep=self.sleeps.append)
+        dead = ContentStudio(env=good_env(1), timeout=8, sleep=self.sleeps.append)
         e = self.fail_with(dead.queue_add, "p1", "saved")
         self.assertEqual(e.code, "network")
         self.assertEqual(self.sleeps, [0.5, 1.5])  # refused before send, so retried twice
@@ -265,8 +265,8 @@ class EnvFileTests(unittest.TestCase):
         self.assertEqual(e.code, "config")
 
     def test_client_uses_env_file_via_param_and_var(self):
-        path = self.write("CF_AGENT_CLIENT_ID=%s\nCF_AGENT_CLIENT_SECRET=%s\nAGENT_API_KEY=%s\n" % (ID, SECRET, KEY))
-        old = {k: os.environ.pop(k, None) for k in ("CF_AGENT_CLIENT_ID", "CF_AGENT_CLIENT_SECRET", "AGENT_API_KEY")}
+        path = self.write("CF_AGENT_CLIENT_ID=%s\nCF_AGENT_CLIENT_SECRET=%s\nAGENT_API_KEY=%s\nSTUDIO_URL=http://127.0.0.1:1\n" % (ID, SECRET, KEY))
+        old = {k: os.environ.pop(k, None) for k in ("CF_AGENT_CLIENT_ID", "CF_AGENT_CLIENT_SECRET", "AGENT_API_KEY", "STUDIO_URL")}
         try:
             self.assertEqual(ContentStudio(env_file=path).missing_env(), [])
             self.assertEqual(ContentStudio(env={"STUDIO_ENV_FILE": path}).missing_env(), [])

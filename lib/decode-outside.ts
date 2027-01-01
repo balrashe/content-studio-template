@@ -36,27 +36,43 @@ import {dayKey} from './performance.ts';
 import {zoneHour} from './window.ts';
 import {claimJob} from './daily-jobs.ts';
 import {cronMayBuy,CRON_NOT_DEPLOYED} from './new-formats.ts';
-import {intIn,rec} from './config-read.ts';
+import {intIn,numIn,rec} from './config-read.ts';
+import {chooseTerms,readRotation,termList,wideSwitchedOn,writeRotation,type RotationRecord} from './wide-rotation.ts';
 import type {OutsideVideo} from './content-workspace/decode.ts';
 import type {SweepVideo} from './new-formats-rank.ts';
 import {askDeep,currentDeep,deepHash,deepView,deepWrite,deepPostsWaiting,labelDeepPosts,postDeepState,readDeepAnswers,readDeepLabels,type DeepLabel,type DeepPostsRun,type DeepState,type DeepView} from './jev-deep.ts';
+import {askWide,currentWide,readWideAnswers,readWideLabels,wideHash,wideView,wideWrite,type WideLabel} from './jev-wide.ts';
 import {needsReask,ownerOf,REASK_PER_RUN,type NicheExamples} from './niche-feedback.ts';
 import {readNiche,type NicheState} from './niche-store.ts';
 import {creatorKey,finderConfig,readRemoved,releaseFinderLock,runFinder,takeFinderLock,FinderBusyError,FINDER_KIND,type ActorRunner as FinderRunner,type FinderRun} from './decode-finder.ts';
 import {captionLanguage,coverImage} from './formats-instagram.ts';
-import {freeSkip} from './content-workspace/decode.ts';
+import {freeSkip,topicDeep} from './content-workspace/decode.ts';
 import {LABEL_ROWS_SQL,toLabelRow,type LabelRow} from './label-rows.ts';
 import type {JevImage} from './jev.ts';
+import {coversSwitchedOn,labelCovers,type CoverRun} from './jev-cover.ts';
 
 type Env=Record<string,string|undefined>;
 type Fetcher=(input:string,init?:RequestInit)=>Promise<Response>;
 
-/** Ceilings the config file cannot raise: 3 x 10 results every 2 days is the budget the owner approved. */
-export const HARD_HASHTAGS=3,HARD_RESULTS_PER_HASHTAG=10,MIN_EVERY_DAYS=2;
+/**
+ * Ceilings the config file cannot raise: 3 x 10 results every 2 days is the budget. HARD_HASHTAGS is the most hashtags
+ * ONE run may search (`terms_per_run` is clamped to it); the lists may be longer (MAX_LIST_TERMS) because a run takes its hashtags from
+ * them by rotation (lib/wide-rotation.ts), which changes which hashtags are searched and never how many.
+ */
+export const HARD_HASHTAGS=3,HARD_RESULTS_PER_HASHTAG=10,MIN_EVERY_DAYS=2,MAX_LIST_TERMS=40;
 export type OutsideConfig={window_days:number;jev_cap_per_run:number;
  /** Slots of the post labeller's per-run cap kept free for outside videos while any wait. Never above jev_cap_per_run. */
  jev_reserved_per_run:number;radar:{enabled:boolean};youtube:{enabled:boolean;min_views:number};
- tiktok_hashtags:{enabled:boolean;hashtags:string[];results_per_hashtag:number;every_days:number;hour:number};
+ tiktok_hashtags:{enabled:boolean;
+  /** The niche group. */
+  hashtags:string[];
+  /** The wide group (topic-neutral and adjacent topics), searched only while WIDE_DISCOVERY_ENABLED is "1". */
+  wide_hashtags:string[];
+  /** Hashtags one run searches, drawn from both groups by rotation. At most HARD_HASHTAGS. */
+  terms_per_run:number;
+  /** Share of a run's hashtags taken from the wide group, 0 to 1. */
+  wide_share:number;
+  results_per_hashtag:number;every_days:number;hour:number};
  /**
   * The deep decode (lib/jev-deep.ts). `enabled` false asks outside videos only the three label questions, as before. `post_window_days`: competitor posts this recent get the same deep questions; `posts_cap_per_run` bounds
   * them per tick on top of what the shared Jev allowance has left. `posts_reserved_per_run`: slots of the tick's allowance
@@ -70,12 +86,14 @@ export type OutsideConfig={window_days:number;jev_cap_per_run:number;
 /** Validate and clamp. Anything that would only cost more is clamped down, never trusted. */
 export function readOutsideConfig(raw:unknown):OutsideConfig{
  const r=rec(raw),yt=rec(r.youtube),tt=rec(r.tiktok_hashtags),dp=rec(r.deep),cap=intIn(r.jev_cap_per_run,20,0,JEV_RUN_LIMIT),dpCap=intIn(dp.posts_cap_per_run,20,0,JEV_RUN_LIMIT);
- const tags=[...new Set((Array.isArray(tt.hashtags)?tt.hashtags:[]).filter((t):t is string=>typeof t==='string').map(t=>t.trim().replace(/^#/,'').toLowerCase()).filter(t=>t&&!/\s/.test(t)))].slice(0,HARD_HASHTAGS);
+ const clean=(t:string)=>t.trim().replace(/^#/,'').toLowerCase(),ok=(t:string)=>!/\s/.test(t);
+ const tags=termList(tt.hashtags,ok,MAX_LIST_TERMS,clean),wideTags=termList(tt.wide_hashtags,ok,MAX_LIST_TERMS,clean).filter(t=>!tags.includes(t));
  return {
   window_days:intIn(r.window_days,30,1,30),
   jev_cap_per_run:cap,jev_reserved_per_run:intIn(r.jev_reserved_per_run,15,0,cap),radar:{enabled:rec(r.radar).enabled!==false},
   youtube:{enabled:yt.enabled!==false,min_views:intIn(yt.min_views,100000,0,1e12)},
-  tiktok_hashtags:{enabled:tt.enabled===true&&tags.length>0,hashtags:tags,
+  tiktok_hashtags:{enabled:tt.enabled===true&&tags.length+wideTags.length>0,hashtags:tags,wide_hashtags:wideTags,
+   terms_per_run:intIn(tt.terms_per_run,HARD_HASHTAGS,1,HARD_HASHTAGS),wide_share:numIn(tt.wide_share,0.5,0,1),
    results_per_hashtag:intIn(tt.results_per_hashtag,HARD_RESULTS_PER_HASHTAG,1,HARD_RESULTS_PER_HASHTAG),
    every_days:intIn(tt.every_days,MIN_EVERY_DAYS,MIN_EVERY_DAYS,365),hour:intIn(tt.hour,10,0,23)},
   deep:{enabled:dp.enabled!==false,post_window_days:intIn(dp.post_window_days,30,1,30),posts_cap_per_run:dpCap,posts_reserved_per_run:intIn(dp.posts_reserved_per_run,8,0,dpCap),cover_hours:intIn(dp.cover_hours,48,0,168)}
@@ -84,7 +102,9 @@ export function readOutsideConfig(raw:unknown):OutsideConfig{
 export const outsideConfig=readOutsideConfig(outsideJson);
 
 export const TIKTOK_ACTOR=actors.TikTok;
-export const tiktokItems=(c:OutsideConfig['tiktok_hashtags'])=>c.hashtags.length*c.results_per_hashtag;
+/** Hashtags one run searches at most: `terms_per_run`, and never more than the two groups hold. The same with wide on or off, so the price does not move. */
+export const tiktokTermCount=(c:OutsideConfig['tiktok_hashtags'])=>Math.min(c.terms_per_run,c.hashtags.length+c.wide_hashtags.length);
+export const tiktokItems=(c:OutsideConfig['tiktok_hashtags'])=>tiktokTermCount(c)*c.results_per_hashtag;
 /** Expected spend from the measured per-result price, and the ceiling reserved per run (twice that, as lib/outside-posts.ts sizes it). */
 export function tiktokCost(c:OutsideConfig['tiktok_hashtags'],days=30){
  const items=tiktokItems(c),run=Math.round(items*COST_PER_RESULT_USD.TikTok*10000)/10000;
@@ -103,6 +123,10 @@ export const tiktokJob=(now:Date)=>'decode-outside:tiktok:'+dayKey(now);
 export const tiktokSwitchedOn=(env:Env)=>env.DECODE_TIKTOK_ENABLED==='1';
 
 export type TiktokRun={status:'succeeded'|'partial'|'failed'|'skipped'|'refused'|'not_due';reason:string|null;at:string;hashtags:string[];
+ /** The searched hashtags that came from the wide group. Absent: none, or a row written before earlier. */
+ wide_hashtags?:string[];
+ /** Of the videos read from the run, how many were posted in the last 14 days. The actor's public input has no date or sort field for hashtags (earlier), so this is the figure that shows whether a run bought new videos. Absent on a row written before then. */
+ fresh_14d?:number;
  requested:number;returned:number;stored:number;refreshed:number;dropped:DedupeCounts|null;run_id:string|null;reserved_usd:number;usage_usd:number|null};
 
 /**
@@ -136,7 +160,13 @@ export async function runTiktokHashtags(db:D1Database,env:Env,options:{now?:Date
   try{await db.prepare('UPDATE daily_jobs SET status=?,finished_at=?,detail=? WHERE id=?').bind('failed',new Date().toISOString(),JSON.stringify(failed),tiktokJob(now)).run();}catch{/* the claim already stops a second run today */}
   return failed;
  }
- const ceiling=chargeCeiling('TikTok',items);
+ // The hashtags of this run: the niche list as before while wide discovery is off, otherwise the next slots of the niche/wide stream
+ // (lib/wide-rotation.ts). The count is `terms_per_run` either way, so the price below is the price it always was.
+ const wideOn=wideSwitchedOn(env);
+ const before:RotationRecord|null=wideOn?await readRotation(db,'tiktok'):null;
+ const rot=chooseTerms({on:wideOn,niche:c.hashtags,wide:c.wide_hashtags,take:c.terms_per_run,share:c.wide_share,cursor:before?.next??null,fallbackSlot:Math.floor(dayIndexOf(now)/c.every_days)*c.terms_per_run});
+ const tags=rot.terms.map(t=>t.term),runItems=tags.length*c.results_per_hashtag;
+ const ceiling=chargeCeiling('TikTok',runItems);
  const reservation=await reservePaidRun(db,env,{actor:TIKTOK_ACTOR,maxChargeUsd:ceiling,now});
  if(!reservation.ok){
   // Close today's claim: left `running` it would read as a search still in flight forever. It still blocks a second try today.
@@ -144,18 +174,21 @@ export async function runTiktokHashtags(db:D1Database,env:Env,options:{now?:Date
   try{await db.prepare('UPDATE daily_jobs SET status=?,finished_at=?,detail=? WHERE id=?').bind('failed',new Date().toISOString(),JSON.stringify(refused),tiktokJob(now)).run();}catch{/* the claim already stops a second run today */}
   return refused;
  }
- const result={...base,reserved_usd:ceiling};
+ const result={...base,hashtags:tags,requested:runItems,wide_hashtags:rot.terms.filter(t=>t.group==='wide').map(t=>t.term),reserved_usd:ceiling};
+ // Money is committed: the next run takes the next slots, and this one's hashtags are on record.
+ if(wideOn)await writeRotation(db,'tiktok',rot,at,before);
  try{
   // Every charged add-on is off, exactly as the actor input below sends it.
-  const input={hashtags:c.hashtags,resultsPerPage:c.results_per_hashtag,shouldDownloadVideos:false,shouldDownloadCovers:false,shouldDownloadSlideshowImages:false,shouldDownloadAvatars:false,shouldDownloadMusicCovers:false};
-  const {rows,run}=await runSearchActor(TIKTOK_ACTOR,input,token,{maxChargeUsd:ceiling,items,signal:options.signal});
+  const input={hashtags:tags,resultsPerPage:c.results_per_hashtag,shouldDownloadVideos:false,shouldDownloadCovers:false,shouldDownloadSlideshowImages:false,shouldDownloadAvatars:false,shouldDownloadMusicCovers:false};
+  const {rows,run}=await runSearchActor(TIKTOK_ACTOR,input,token,{maxChargeUsd:ceiling,items:runItems,signal:options.signal});
   result.run_id=run.id;result.returned=rows.length;result.usage_usd=typeof run.usageTotalUsd==='number'?run.usageTotalUsd:null;
   const read:DiscoveredPost[]=[];
-  for(const row of rows.slice(0,items)){
-   const echo=termEchoOf('TikTok',row);const tag=c.hashtags.find(t=>t===echo)??c.hashtags.join(', ');
+  for(const row of rows.slice(0,runItems)){
+   const echo=termEchoOf('TikTok',row);const tag=tags.find(t=>t===echo)??tags.join(', ');
    const r=readTikTokRow(row,{term:tag,kind:'hashtag',theme:null},at,run.id);
    if(r.ok)read.push(r.post);
   }
+  result.fresh_14d=read.filter(p=>now.getTime()-Date.parse(p.published_at)<=14*86400000).length;
   const seen=(await db.prepare('SELECT id FROM discovered_posts').all<{id:string}>().catch(()=>({results:[] as {id:string}[]}))).results??[];
   const d=dedupe({rows:read,knownPostIds:known.ids,knownPostUrls:known.urls,watchlist:await (options.watchlist?.()??Promise.resolve(new Set<string>())),knownDiscoveredIds:new Set(seen.map(s=>s.id))});
   result.dropped=d.dropped;
@@ -210,20 +243,22 @@ const finderCover=(payload:unknown)=>{const v=rec(payload).displayUrl;return typ
 async function outsideCandidates(db:D1Database,now:Date,cfg:OutsideConfig,known?:NicheState):Promise<Candidate[]>{
  const since=new Date(now.getTime()-(cfg.window_days+1)*86400000).toISOString();
  const empty={results:[]};
- const [yt,found,labels,radar,deep,removed,niche]=await Promise.all([
+ const [yt,found,labels,radar,deep,wide,removed,niche]=await Promise.all([
   cfg.youtube.enabled?db.prepare("SELECT id,payload,first_seen_at FROM hot_items WHERE source='youtube' AND published_at>=?").bind(since).all<HotRow>().catch(()=>empty):empty,
   db.prepare('SELECT id,platform,handle,url,published_at,first_seen_at,last_seen_at,views,likes,comments,caption,duration,sponsored,search_term,search_kind,payload FROM discovered_posts WHERE published_at>=?').bind(since).all<FoundRow>().catch(()=>empty),
   // outside_labels also holds the remake labels (lib/jev-remake.ts, ids 'remake:<post id>') and the New formats rows
-  // (lib/new-formats.ts, ids 'formats:...') and the deep labels (lib/jev-deep.ts, ids 'deep:...'); none is an outside label, so none is read here.
-  db.prepare("SELECT id,hash,label FROM outside_labels WHERE id NOT LIKE 'remake:%' AND id NOT LIKE 'formats:%' AND id NOT LIKE 'deep:%'").all<{id:string;hash:string;label:string}>().catch(()=>empty),
+  // (lib/new-formats.ts, ids 'formats:...'), the deep labels (lib/jev-deep.ts, ids 'deep:...') and the wide labels (lib/jev-wide.ts, ids 'wide:...'); none is an outside label, so none is read here.
+  db.prepare("SELECT id,hash,label FROM outside_labels WHERE id NOT LIKE 'remake:%' AND id NOT LIKE 'formats:%' AND id NOT LIKE 'deep:%' AND id NOT LIKE 'wide:%'").all<{id:string;hash:string;label:string}>().catch(()=>empty),
   // The Format radar's swept videos themselves: read as outside videos, never written here.
   cfg.radar.enabled?db.prepare("SELECT id,label FROM outside_labels WHERE id LIKE 'formats:video:%'").all<{id:string;label:string}>().catch(()=>empty):empty,
   cfg.deep.enabled?readDeepLabels(db):new Map<string,DeepLabel>(),
+  // The wide answers (topic, remake fit), read on the same switch as the deep ones; a video without one is unlabelled in "Any topic".
+  cfg.deep.enabled?readWideLabels(db):new Map<string,WideLabel>(),
   // Creators the owner removed from the outside feed (lib/decode-finder.ts): their videos are neither shown nor asked about.
   readRemoved(db),
   // Your verdicts and cut (lib/niche-feedback.ts): they decide the niche part of every screen below and who is never asked.
   known?Promise.resolve(known):readNiche(db)
- ]) as [{results:HotRow[]},{results:FoundRow[]},{results:{id:string;hash:string;label:string}[]},{results:{id:string;label:string}[]},Map<string,DeepLabel>,Set<string>,NicheState];
+ ]) as [{results:HotRow[]},{results:FoundRow[]},{results:{id:string;hash:string;label:string}[]},{results:{id:string;label:string}[]},Map<string,DeepLabel>,Map<string,WideLabel>,Set<string>,NicheState];
  const stored=new Map(labels.results.map(l=>[l.id,l]));
  const out:Candidate[]=[];
  const coverUntil=cfg.deep.cover_hours*3600000;
@@ -238,7 +273,7 @@ async function outsideCandidates(db:D1Database,now:Date,cfg:OutsideConfig,known?
   if(r.sponsored)continue;
   const platform=r.platform==='TikTok'?'TikTok':r.platform==='Instagram'?'Instagram':null;if(!platform)continue;
   out.push({id:r.id,source:platform==='TikTok'?'tiktok':'instagram',platform,creator:r.handle,title:r.caption?.split('\n').find(l=>l.trim())?.trim().slice(0,200)??'',text:r.caption??'',url:r.url,views:r.views,likes:r.likes,comments:r.comments,
-   published_at:r.published_at,first_seen_at:r.first_seen_at,thumbnail:cover(parse(r.payload)),
+   published_at:r.published_at,first_seen_at:r.first_seen_at,thumbnail:cover(parse(r.payload))??finderCover(parse(r.payload)),
    // A keyword sweep's rows say which search found them; their cover is offered to Jev only while its signed link is fresh.
    found_by:r.search_kind===FINDER_KIND?`Instagram search: ${r.search_term}`:`${platform} #${r.search_term}`,label:null,
    language:captionLanguage(r.caption),duration:typeof r.duration==='number'&&r.duration>0?r.duration:null,music:musicOf(rec(parse(r.payload)).audio),
@@ -256,15 +291,22 @@ async function outsideCandidates(db:D1Database,now:Date,cfg:OutsideConfig,known?
   // A label asked about different text is stale and reads as unlabelled, the same rule as posts. The deep label follows it.
   const d=cfg.deep.enabled?currentDeep(deep.get(v.id),outsideState(v)):null;
   const owner=ownerOf(niche.book,v);
-  return {...v,owner_niche:owner,label:label&&isCurrent({v:label.v,hash:l!.hash},OUTSIDE_LABEL_VERSION,outsideHash(v))?{creative:label.creative,creative_confidence:label.creative_confidence,niche_fit:label.niche_fit,comment_gate:label.comment_gate}:null,deep:d?deepView(d,{cut:niche.cut,owner}):null};
+  const w=cfg.deep.enabled?currentWide(wide.get(v.id),outsideState(v)):null;
+  return {...v,owner_niche:owner,wide:w?wideView(w):null,label:label&&isCurrent({v:label.v,hash:l!.hash},OUTSIDE_LABEL_VERSION,outsideHash(v))?{creative:label.creative,creative_confidence:label.creative_confidence,niche_fit:label.niche_fit,comment_gate:label.comment_gate}:null,deep:d?deepView(d,{cut:niche.cut,owner}):null};
  });
 }
 /** Still to ask: a video Jev can read that lacks its outside label or, with the deep decode on, its deep label. */
 // A video the free checks already leave out (another language, under 25 seconds, a licensed track) is never sent to Jev.
-// A video the owner said is not your niche is decided: Jev is never asked about it, which is what saves the call.
-const needsAsk=(cfg:OutsideConfig)=>(v:Candidate)=>!!v.text.trim()&&freeSkip(v)===null&&v.owner_niche?.verdict!=='out'&&(!v.label||(cfg.deep.enabled&&!v.deep));
+// A video the owner said is not his niche is decided: Jev is never asked about it, which is what saves the call.
+const needsAsk=(cfg:OutsideConfig,wideOn=false)=>(v:Candidate)=>!!v.text.trim()&&freeSkip(v)===null&&v.owner_niche?.verdict!=='out'&&(!v.label||(cfg.deep.enabled&&!v.deep)||wantsWide(cfg,wideOn,v));
+/**
+ * Whether a video still needs the wide answers (lib/jev-wide.ts): only while wide discovery is on, and only for a video "Any topic" can
+ * show. One that failed the English, talking or skit check is shown in neither view, so it is never asked, which is what keeps the one-off
+ * backfill to the videos that matter.
+ */
+const wantsWide=(cfg:OutsideConfig,wideOn:boolean,v:Candidate)=>wideOn&&cfg.deep.enabled&&!v.wide&&(!v.deep||topicDeep(v.deep,'any')?.screen.verdict!=='dropped');
 /** What the failure memory keys a video's pending call on: both question sets' input, so a change to either gets a fresh try. */
-const askHash=(cfg:OutsideConfig)=>(v:Pick<OutsideVideo,'platform'|'text'>)=>cfg.deep.enabled?outsideHash(v)+'+'+deepHash(outsideState(v)):outsideHash(v);
+const askHash=(cfg:OutsideConfig,wideOn=false)=>(v:Pick<OutsideVideo,'platform'|'text'>)=>cfg.deep.enabled?outsideHash(v)+'+'+deepHash(outsideState(v))+(wideOn?'+'+wideHash(outsideState(v)):''):outsideHash(v);
 /** `radar:<video id>`: its own id space, so an outside label never collides with the radar's `formats:` rows. */
 export const RADAR_PREFIX='radar:';
 /**
@@ -281,6 +323,17 @@ export function radarVideo(v:SweepVideo|null):OutsideVideo|null{
   published_at:v.published_at,first_seen_at:v.first_seen_at,thumbnail:insta?null:v.thumbnail,found_by:'Format radar'+(v.query?(insta?' #':': ')+v.query.replace(/^#/,''):''),label:null,
   language:v.language!==undefined?v.language:captionLanguage(insta?v.description:[v.title,v.description].filter(Boolean).join('\n')),duration:typeof v.duration==='number'&&v.duration>0?v.duration:null,music:insta?musicOf(v.audio):null};
 }
+/**
+ * Newest first by publish time; a video with an unreadable date goes last (unknown is not new), ties by id so the order is stable.
+ * The sources used to come back in storage order (YouTube, then each sweep's rows, then the radar), so any reader that took the
+ * first few, the agent door included, saw whatever was stored first and not what was posted last.
+ */
+export const newestFirst=<T extends {published_at:string;id:string}>(list:T[]):T[]=>{
+ const t=(v:{published_at:string})=>{const n=Date.parse(v.published_at);return Number.isFinite(n)?n:-Infinity;};
+ return [...list].sort((a,b)=>(t(a)===t(b)?0:t(b)>t(a)?1:-1)||a.id.localeCompare(b.id));
+};
+/** The order videos are asked about: newest first, so the capped hourly calls go to what is new and an old hit does not wait ahead of it; views break ties. */
+const byAgeThenViews=(a:OutsideVideo,b:OutsideVideo)=>{const t=(v:OutsideVideo)=>{const n=Date.parse(v.published_at);return Number.isFinite(n)?n:-Infinity;};return (t(a)===t(b)?0:t(b)>t(a)?1:-1)||(b.views??-1)-(a.views??-1);};
 const withoutKnown=<T extends OutsideVideo>(list:T[],known:KnownPosts)=>list.filter(v=>!v.url||!known.urls.has(normaliseUrl(v.url)));
 
 /**
@@ -291,7 +344,7 @@ const withoutKnown=<T extends OutsideVideo>(list:T[],known:KnownPosts)=>list.fil
  */
 export async function readOutside(db:D1Database,options:{now?:Date;cfg?:OutsideConfig;known?:()=>Promise<KnownPosts>;niche?:NicheState}={}):Promise<OutsideVideo[]>{
  const list=(await outsideCandidates(db,options.now??new Date(),options.cfg??outsideConfig,options.niche)).map(v=>{const shown:Candidate={...v};delete shown.cover;return shown as OutsideVideo;});
- return list.length?withoutKnown(list,await (options.known??(()=>readKnownPosts(db)))()):list;
+ return newestFirst(list.length?withoutKnown(list,await (options.known??(()=>readKnownPosts(db)))()):list);
 }
 
 /* ---------------------------------------------------------------- labelling */
@@ -304,6 +357,8 @@ export async function readOutside(db:D1Database,options:{now?:Date;cfg?:OutsideC
 export type OutsideLabelRun={ran:boolean;cap:number;labeled:number;failed:number;remaining:number;input_tokens:number;cost_usd:number;error:string|null;unknown_cost_calls?:number;given_up?:number;waiting?:number;
  /** Of `labeled`, the calls that also stored a deep label, and those that carried a cover image. Absent on rows written before the field existed. */
  deep_labeled?:number;with_image?:number;
+ /** Of `labeled`, the calls that stored wide answers, and those that asked only the wide questions (the one-off backfill). Absent on rows written before earlier and when wide discovery is off. */
+ wide_labeled?:number;wide_only?:number;
  /**
   * Your niche feedback: videos left unasked because the owner said their creator is not your niche, and answers asked again
   * because they were unsure and the example set changed (nearest the cut first, at most REASK_PER_RUN, inside `cap`).
@@ -337,21 +392,23 @@ export async function deepPostsReserve(db:D1Database,now:Date,cfg:OutsideConfig,
  * the whole cap. The tick's total stays JEV_RUN_LIMIT: this moves slots, it adds none. Never throws: a failed read
  * reserves nothing, which is the behaviour before the reserve existed.
  */
-export async function outsideReserve(db:D1Database,now=new Date(),options:{cfg?:OutsideConfig;known?:()=>Promise<KnownPosts>;rows?:()=>Promise<LabelRow[]>}={}):Promise<number>{
+export async function outsideReserve(db:D1Database,now=new Date(),options:{cfg?:OutsideConfig;known?:()=>Promise<KnownPosts>;rows?:()=>Promise<LabelRow[]>;
+ /** Wide discovery is on (lib/wide-rotation.ts wideSwitchedOn): videos waiting only for their wide answers hold slots too. */
+ wide?:boolean}={}):Promise<number>{
  const cfg=options.cfg??outsideConfig;
  // Competitor posts waiting for a deep label hold a share too, so the post labeller cannot use the whole allowance first.
  const deep=options.rows?await deepPostsReserve(db,now,cfg,options.rows):0;
- return deep+await outsideVideosReserve(db,now,cfg,options.known);
+ return deep+await outsideVideosReserve(db,now,cfg,options.known,options.wide===true);
 }
 
 /** The outside-video part of outsideReserve. */
-async function outsideVideosReserve(db:D1Database,now:Date,cfg:OutsideConfig,known?:()=>Promise<KnownPosts>):Promise<number>{
+async function outsideVideosReserve(db:D1Database,now:Date,cfg:OutsideConfig,known?:()=>Promise<KnownPosts>,wideOn=false):Promise<number>{
  try{
   if(cfg.jev_reserved_per_run<1)return 0;
-  const unlabelled=(await outsideCandidates(db,now,cfg)).filter(needsAsk(cfg));
+  const unlabelled=(await outsideCandidates(db,now,cfg)).filter(needsAsk(cfg,wideOn));
   if(!unlabelled.length)return 0;
   const stale=withoutKnown(unlabelled,await (known??(()=>readKnownPosts(db)))());
-  const {ready}=triage(stale,stale.length?await readFailures(db,'outside'):{},v=>v.id,askHash(cfg),now);
+  const {ready}=triage(stale,stale.length?await readFailures(db,'outside'):{},v=>v.id,askHash(cfg,wideOn),now);
   return Math.min(cfg.jev_reserved_per_run,ready.length);
  }catch(e){console.error('[decode-outside] reserve not read: '+(e instanceof Error?e.message:'failed'));return 0;}
 }
@@ -369,14 +426,18 @@ export async function labelOneOutside(v:Pick<OutsideVideo,'platform'|'text'>,key
  * the same state, so the state is paid for once). `tokens` is the call's own count; when both labels came from it each
  * stored row carries that same figure, so the two are never to be summed.
  */
-async function askOutside(v:Candidate,key:string,now:Date,want:{label:boolean;deep:boolean},o:{fetcher?:Fetcher;signal?:AbortSignal;timeoutMs?:number;image?:JevImage|null;niche?:NicheExamples|null}):Promise<{label:StoredLabel|null;deep:DeepLabel|null;tokens:number|null}>{
- if(!want.deep){const label=await labelOneOutside(v,key,now,o);return {label,deep:null,tokens:label.input_tokens};}
+async function askOutside(v:Candidate,key:string,now:Date,want:{label:boolean;deep:boolean;wide?:boolean},o:{fetcher?:Fetcher;signal?:AbortSignal;timeoutMs?:number;image?:JevImage|null;niche?:NicheExamples|null}):Promise<{label:StoredLabel|null;deep:DeepLabel|null;wide:WideLabel|null;tokens:number|null}>{
  const state:DeepState=outsideState(v);
- const {body,image}=await askDeep(state,key,{extra:want.label?OUTSIDE_QUESTIONS:undefined,image:o.image,niche:o.niche,fetcher:o.fetcher,signal:o.signal,timeoutMs:o.timeoutMs});
+ // The wide answers alone: this video already has its deep label (asked before wide discovery was on), so only the two new questions are paid for.
+ if(want.wide&&!want.deep&&!want.label){const w=readWideAnswers(await askWide(state,key,o),state,now);return {label:null,deep:null,wide:w,tokens:w.input_tokens};}
+ if(!want.deep){const label=await labelOneOutside(v,key,now,o);return {label,deep:null,wide:null,tokens:label.input_tokens};}
+ // One request for everything this video lacks, the wide questions included: they read the same state, so it is paid for once.
+ const {body,image}=await askDeep(state,key,{extra:want.label?OUTSIDE_QUESTIONS:undefined,image:o.image,niche:o.niche,wide:want.wide===true,fetcher:o.fetcher,signal:o.signal,timeoutMs:o.timeoutMs});
  const deep=readDeepAnswers(body,state,image,now,o.niche),a=body.answers??{};
- if(!want.label)return {label:null,deep,tokens:deep.input_tokens};
+ const wide=want.wide?readWideAnswers(body,state,now):null;
+ if(!want.label)return {label:null,deep,wide,tokens:deep.input_tokens};
  if(a.creative?.type!=='choice'||a.niche_fit?.type!=='noul'||a.comment_gate?.type!=='noul')throw badShape(body);
- return {deep,tokens:deep.input_tokens,label:{v:OUTSIDE_LABEL_VERSION,hash:outsideHash(v),model:body.model,creative:a.creative.choice,creative_confidence:a.creative.confidence,niche_fit:a.niche_fit.noul,comment_gate:a.comment_gate.noul,input_tokens:deep.input_tokens,labeled_at:now.toISOString()}};
+ return {deep,wide,tokens:deep.input_tokens,label:{v:OUTSIDE_LABEL_VERSION,hash:outsideHash(v),model:body.model,creative:a.creative.choice,creative_confidence:a.creative.confidence,niche_fit:a.niche_fit.noul,comment_gate:a.comment_gate.noul,input_tokens:deep.input_tokens,labeled_at:now.toISOString()}};
 }
 
 /**
@@ -389,22 +450,24 @@ export async function labelOutside(db:D1Database,env:Env,options:{now?:Date;cap:
  /** The cover image to show Jev for a stored cover link, or null. Defaults to fetching the link; tests inject their own. */
  cover?:(url:string)=>Promise<JevImage|null>}):Promise<OutsideLabelRun>{
  const now=options.now??new Date();const cfg=options.cfg??outsideConfig;
+ // Wide discovery (lib/wide-rotation.ts): off, nothing below asks anything new. On, a video also lacking its wide answers is asked them.
+ const wideOn=wideSwitchedOn(env);
  const niche=options.niche??await readNiche(db),version=niche.examples.version;
  const all=await outsideCandidates(db,now,cfg,niche);
  // Unlabelled first, deduped second: in the usual hour every candidate already carries a label, and
  // then the collected posts are not read at all.
- const unlabelled=all.filter(needsAsk(cfg));
- const stale=(unlabelled.length?withoutKnown(unlabelled,await (options.known??(()=>readKnownPosts(db)))()):[]).sort((a,b)=>(b.views??-1)-(a.views??-1));
- // Unsure niche answers asked before your current examples existed: asked again, nearest the cut first, capped. Never a confident one.
+ const unlabelled=all.filter(needsAsk(cfg,wideOn));
+ const stale=(unlabelled.length?withoutKnown(unlabelled,await (options.known??(()=>readKnownPosts(db)))()):[]).sort((a,b)=>byAgeThenViews(a,b));
+ // Unsure niche answers asked before the owner's current examples existed: asked again, nearest the cut first, capped. Never a confident one.
  const reaskable=cfg.deep.enabled?all.filter(v=>!!v.text.trim()&&freeSkip(v)===null&&!!v.deep&&needsReask({ai_tech:v.deep.ai_tech,niche_ex:v.deep.niche_ex},{cut:niche.cut,version,owner:v.owner_niche??null}))
   .sort((a,b)=>Math.abs(a.deep!.ai_tech-niche.cut)-Math.abs(b.deep!.ai_tech-niche.cut)||a.id.localeCompare(b.id)):[];
  const again=reaskable.length?withoutKnown(reaskable,await (options.known??(()=>readKnownPosts(db)))()):[];
  const book=stale.length||again.length?await readFailures(db,'outside'):{};
- const hashOfAsk=askHash(cfg),rid=(v:Candidate)=>'niche:'+v.id,rhash=(v:Candidate)=>hashOfAsk(v)+'|ex:'+version;
+ const hashOfAsk=askHash(cfg,wideOn),rid=(v:Candidate)=>'niche:'+v.id,rhash=(v:Candidate)=>hashOfAsk(v)+'|ex:'+version;
  const {ready,given_up,waiting}=triage(stale,book,v=>v.id,hashOfAsk,now);
  const redo=triage(again,book,rid,rhash,now);
  const ownerSkipped=all.filter(v=>v.owner_niche?.verdict==='out'&&!!v.text.trim()&&freeSkip(v)===null&&(!v.label||(cfg.deep.enabled&&!v.deep))).length;
- const run:OutsideLabelRun={ran:false,cap:options.cap,labeled:0,failed:0,remaining:stale.length-given_up,input_tokens:0,cost_usd:0,unknown_cost_calls:0,given_up,waiting,error:null,deep_labeled:0,with_image:0,owner_skipped:ownerSkipped,reasked:0};
+ const run:OutsideLabelRun={ran:false,cap:options.cap,labeled:0,failed:0,remaining:stale.length-given_up,input_tokens:0,cost_usd:0,unknown_cost_calls:0,given_up,waiting,error:null,deep_labeled:0,with_image:0,owner_skipped:ownerSkipped,reasked:0,...(wideOn?{wide_labeled:0,wide_only:0}:{})};
  if((!ready.length&&!redo.ready.length)||options.cap<1)return {...run,ran:true};
  const key=env.TYPESAFE_API_KEY;
  if(!key)return {...run,error:'Missing TYPESAFE_API_KEY, so outside videos are stored but not labelled.'};
@@ -414,12 +477,13 @@ export async function labelOutside(db:D1Database,env:Env,options:{now?:Date;cap:
  // The cover goes only with a deep ask (the screen is what looks at it), and only when the finder kept a fresh link.
  const cover=options.cover??((url:string)=>coverImage(url,{signal:options.signal}));
  const imageFor=async(v:Candidate)=>{if(!cfg.deep.enabled||v.deep||!v.cover||!finderConfig.jev_cover_image)return null;try{return await cover(v.cover);}catch{return null;}};
- const results=await pool(jobs,5,async j=>askOutside(j.v,key,now,j.again?{label:false,deep:true}:{label:!j.v.label,deep:cfg.deep.enabled&&!j.v.deep},{fetcher:options.fetcher,signal:options.signal,timeoutMs:options.timeoutMs,image:await imageFor(j.v),niche:niche.examples}));
+ const results=await pool(jobs,5,async j=>askOutside(j.v,key,now,j.again?{label:false,deep:true,wide:wantsWide(cfg,wideOn,j.v)}:{label:!j.v.label,deep:cfg.deep.enabled&&!j.v.deep,wide:wantsWide(cfg,wideOn,j.v)},{fetcher:options.fetcher,signal:options.signal,timeoutMs:options.timeoutMs,image:await imageFor(j.v),niche:niche.examples}));
  const writes:D1PreparedStatement[]=[];const tokens:(number|null)[]=[];const errors:string[]=[];let done=0;
  const outcomes=results.map((r,i)=>{const {v,again:isAgain}=jobs[i],id=isAgain?rid(v):v.id,hash=isAgain?rhash(v):hashOfAsk(v);
   if(r.ok){tokens.push(r.value.tokens);if(!isAgain)done++;else run.reasked!++;
    if(r.value.label)writes.push(db.prepare('INSERT INTO outside_labels (id,hash,label,labeled_at) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET hash=excluded.hash,label=excluded.label,labeled_at=excluded.labeled_at').bind(v.id,r.value.label.hash,JSON.stringify(r.value.label),r.value.label.labeled_at));
    if(r.value.deep){writes.push(deepWrite(db,v.id,r.value.deep));run.deep_labeled!++;if(r.value.deep.image)run.with_image!++;}
+   if(r.value.wide){writes.push(wideWrite(db,v.id,r.value.wide));run.wide_labeled=(run.wide_labeled??0)+1;if(!r.value.deep)run.wide_only=(run.wide_only??0)+1;}
    return {id,hash};}
   errors.push(errorText(r.error,key));const billed=billedTokens(r.error);if(billed!==undefined)tokens.push(billed);return {id,hash,error:r.error};});
  // One batch for every label: a failed batch loses this hour's labels, which are asked again next hour.
@@ -434,11 +498,25 @@ export async function labelOutside(db:D1Database,env:Env,options:{now?:Date;cap:
 /* ---------------------------------------------------------------- the hourly tick */
 
 export const OUTSIDE_HEALTH_ID='decode-outside:health';
-export type OutsideHealth={at:string;labels:OutsideLabelRun|null;tiktok:TiktokRun|null;last_tiktok:TiktokRun|null;
- /** The Instagram keyword sweep (lib/decode-finder.ts): this tick's outcome and the last one that was not just "not due". Absent on rows written before the field existed. */
+export type OutsideHealth={at:string;labels:OutsideLabelRun|null;
+ /** The cover-picture pass (lib/jev-cover.ts) of this tick, or null when JEV_COVERS_ENABLED is not "1". Absent on rows written before earlier. */
+ covers?:CoverRun|null;tiktok:TiktokRun|null;last_tiktok:TiktokRun|null;
+ /** The Instagram keyword sweep (lib/decode-finder.ts): this tick's outcome and the last one that was not just "not due". Absent on rows written before earlier. */
  finder?:FinderRun|null;last_finder?:FinderRun|null;
  /** The deep questions about competitor posts this tick, or null when the tick had no allowance, no key or no rows for them. */
  deep_posts?:DeepPostsRun|null};
+
+/**
+ * The cover pass: newest outside videos first, the ones the free checks leave out and the creators the owner called not his niche
+ * skipped, so no cover is paid for that Decode would never show. Reads nothing and asks nothing while JEV_COVERS_ENABLED is not "1". Never throws.
+ */
+async function coverPass(db:D1Database,env:Env,now:Date,cfg:OutsideConfig,known:()=>Promise<KnownPosts>,o:{fetcher?:Fetcher;coverFetcher?:typeof fetch;signal?:AbortSignal}):Promise<CoverRun|null>{
+ if(!coversSwitchedOn(env))return null;
+ try{
+  const videos=(await readOutside(db,{now,cfg,known})).filter(v=>!!v.thumbnail&&freeSkip(v)===null&&v.owner_niche?.verdict!=='out').map(v=>({id:v.id,thumbnail:v.thumbnail}));
+  return await labelCovers(db,env,videos,{now,fetcher:o.coverFetcher,jevFetcher:o.fetcher,signal:o.signal});
+ }catch(e){return {ran:false,enabled:true,cap:0,candidates:0,asked:0,labeled:0,skipped:0,failed:0,remaining:0,given_up:0,waiting:0,input_tokens:0,cost_usd:0,unknown_cost_calls:0,error:e instanceof Error?e.message.slice(0,200):'cover labelling failed'};}
+}
 
 /**
  * The cron's outside pass: labels first (fractions of a cent), then the TikTok search when it is due.
@@ -446,6 +524,8 @@ export type OutsideHealth={at:string;labels:OutsideLabelRun|null;tiktok:TiktokRu
  * when something happened, so a quiet hour costs no write.
  */
 export async function decodeOutsideTick(db:D1Database,env:Env,now=new Date(),options:{jev?:JevHealth|null;watchlist?:()=>Promise<Set<string>>;fetcher?:Fetcher;signal?:AbortSignal;cfg?:OutsideConfig;
+ /** The fetch the cover pictures are downloaded with; tests inject their own. */
+ coverFetcher?:typeof fetch;
  /** The tick's shared post rows (lib/label-rows.ts). Without them the deep questions are not asked about competitor posts. */
  rows?:()=>Promise<LabelRow[]>}={}):Promise<OutsideHealth|null>{
  try{
@@ -466,15 +546,19 @@ export async function decodeOutsideTick(db:D1Database,env:Env,now=new Date(),opt
   const deepCap=cfg.deep.enabled&&options.jev&&options.rows&&env.TYPESAFE_API_KEY?Math.max(0,Math.min(cfg.deep.posts_cap_per_run,JEV_RUN_LIMIT-used)):0;
   const deepPosts=deepCap?await labelDeepPosts(db,env,{now,cap:deepCap,days:cfg.deep.post_window_days,rows:options.rows!,fetcher:options.fetcher,signal:options.signal}).catch((e):DeepPostsRun=>({ran:false,cap:deepCap,candidates:0,labeled:0,failed:0,remaining:0,given_up:0,waiting:0,input_tokens:0,cost_usd:0,unknown_cost_calls:0,error:e instanceof Error?e.message:'deep labelling failed'})):null;
   const deepQuiet=!deepPosts||(!deepPosts.labeled&&!deepPosts.failed&&!deepPosts.error);
-  if(!labels.labeled&&!labels.failed&&!labels.error&&tiktok.status==='not_due'&&finder.status==='not_due'&&deepQuiet)return null;
+  // Cover pictures (lib/jev-cover.ts): after every other step, so a slow picture fetch never delays a paid search; its own cap of 20 requests sits outside the tick's 40 text calls.
+  const covers=await coverPass(db,env,now,cfg,known,{fetcher:options.fetcher,coverFetcher:options.coverFetcher,signal:options.signal});
+  const coversQuiet=!covers||(!covers.labeled&&!covers.skipped&&!covers.failed&&!covers.error);
+  if(!labels.labeled&&!labels.failed&&!labels.error&&tiktok.status==='not_due'&&finder.status==='not_due'&&deepQuiet&&coversQuiet)return null;
   if(labels.labeled||labels.failed)console.log(`[decode-outside] labelled ${labels.labeled}, failed ${labels.failed}, remaining ${labels.remaining}, given up ${labels.given_up??0}, ${costText(labels)}`);
   if(tiktok.status!=='not_due')console.log(`[decode-outside] tiktok ${tiktok.status}${tiktok.reason?': '+tiktok.reason:''}, stored ${tiktok.stored}`);
   const previous=await readOutsideHealth(db);
   if(finder.status!=='not_due')console.log(`[decode-outside] instagram keyword sweep ${finder.status}${finder.reason?': '+finder.reason:''}, stored ${finder.stored}, up to $${finder.reserved_usd.toFixed(3)} reserved`);
   if(deepPosts&&(deepPosts.labeled||deepPosts.failed))console.log(`[decode-outside] deep labels on competitor posts: ${deepPosts.labeled}, failed ${deepPosts.failed}, remaining ${deepPosts.remaining}, ${costText(deepPosts)}`);
+  if(covers&&!coversQuiet)console.log(`[decode-outside] covers labelled ${covers.labeled}, skipped ${covers.skipped}, failed ${covers.failed}, remaining ${covers.remaining}, ${costText(covers)}`);
   const ranTiktok=tiktok.status!=='not_due'&&tiktok.status!=='skipped';
   const ranFinder=finder.status!=='not_due'&&finder.status!=='skipped';
-  const health:OutsideHealth={at:now.toISOString(),labels,tiktok,last_tiktok:ranTiktok?tiktok:previous?.last_tiktok??null,finder,last_finder:ranFinder?finder:previous?.last_finder??null,deep_posts:deepPosts};
+  const health:OutsideHealth={at:now.toISOString(),labels,tiktok,last_tiktok:ranTiktok?tiktok:previous?.last_tiktok??null,finder,last_finder:ranFinder?finder:previous?.last_finder??null,deep_posts:deepPosts,covers};
   await db.prepare("INSERT INTO daily_jobs (id,status,started_at,finished_at,detail) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,finished_at=excluded.finished_at,detail=excluded.detail").bind(OUTSIDE_HEALTH_ID,labels.error||tiktok.status==='failed'||finder.status==='failed'?'failed':'succeeded',now.toISOString(),new Date().toISOString(),JSON.stringify(health)).run();
   return health;
  }catch(e){console.error('[decode-outside] '+(e instanceof Error?e.message:'failed'));return null;}

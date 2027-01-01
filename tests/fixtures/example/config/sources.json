@@ -1,0 +1,315 @@
+{
+  "sources": [
+    {
+      "account_id": "your_handle-Instagram",
+      "handle": "your_handle",
+      "platform": "Instagram",
+      "type": "apify",
+      "enabled": true,
+      "task_env": "APIFY_TASK_IG_OWN",
+      "dataset_env": "APIFY_DATASET_IG_OWN",
+      "require_video": true,
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "createdAt",
+        "handle": "owner.username",
+        "caption": "caption",
+        "views": "video.playCount|videoPlayCount|videoViewCount|igPlayCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "saves": null,
+        "duration": "video.duration",
+        "is_video": "isVideo"
+      },
+      "oneup_id": "25451769347772413"
+    },
+    {
+      "account_id": "your_handle-TikTok",
+      "handle": "your_handle",
+      "platform": "TikTok",
+      "type": "apify",
+      "enabled": true,
+      "task_env": "APIFY_TASK_TT_OWN",
+      "dataset_env": "APIFY_DATASET_TT_OWN",
+      "require_video": false,
+      "fields": {
+        "id": "id",
+        "url": "webVideoUrl",
+        "published_at": "createTimeISO",
+        "handle": "authorMeta.name",
+        "caption": "text",
+        "views": "playCount",
+        "likes": "diggCount",
+        "comments": "commentCount",
+        "saves": "collectCount",
+        "duration": "videoMeta.duration",
+        "is_video": null
+      },
+      "oneup_id": "_678669d74AI68BuJTAOknRK6NBFMVai25mr"
+    },
+    {
+      "account_id": "your_handle-YouTube",
+      "handle": "your_handle",
+      "platform": "YouTube",
+      "type": "apify",
+      "enabled": true,
+      "task_env": "APIFY_TASK_YT_OWN",
+      "dataset_env": "APIFY_DATASET_YT_OWN",
+      "require_video": false,
+      "note": "streamers/youtube-scraper pointed at your channel Shorts tab, 40 shorts. duration arrives as \"00:00:31\" and lib/normalize.ts parses the clock string.",
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "date",
+        "handle": "channelUsername",
+        "caption": "text",
+        "views": "viewCount",
+        "likes": "likes",
+        "comments": "commentsCount",
+        "saves": null,
+        "duration": "duration",
+        "is_video": null
+      },
+      "oneup_id": "KVnCkx2mivEM35lLjLRl1c6_"
+    },
+    {
+      "account_id": "your_handle-Facebook",
+      "handle": "your_handle",
+      "platform": "Facebook",
+      "type": "apify",
+      "enabled": false,
+      "task_env": "APIFY_TASK_FB_OWN",
+      "dataset_env": "APIFY_DATASET_FB_OWN",
+      "require_video": true,
+      "fields": {
+        "id": "postId",
+        "url": "url",
+        "published_at": "time",
+        "handle": "pageName",
+        "views": "videoPostViewCount",
+        "likes": "likes",
+        "comments": "comments",
+        "saves": null,
+        "duration": null,
+        "is_video": "isVideo",
+        "caption": "text"
+      },
+      "oneup_id": "7909934158875724"
+    },
+    {
+      "account_id": "example_creator_one-Instagram",
+      "handle": "example_creator_one",
+      "platform": "Instagram",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_IG_COMPETITORS",
+      "require_video": true,
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "createdAt",
+        "handle": "owner.username",
+        "caption": "caption",
+        "views": "video.playCount|videoPlayCount|videoViewCount|igPlayCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "saves": null,
+        "duration": "video.duration",
+        "is_video": "isVideo"
+      }
+    },
+    {
+      "account_id": "example_creator_two-Instagram",
+      "handle": "example_creator_two",
+      "platform": "Instagram",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_IG_COMPETITORS",
+      "require_video": true,
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "createdAt",
+        "handle": "owner.username",
+        "caption": "caption",
+        "views": "video.playCount|videoPlayCount|videoViewCount|igPlayCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "saves": null,
+        "duration": "video.duration",
+        "is_video": "isVideo"
+      }
+    },
+    {
+      "account_id": "example_creator_three-Instagram",
+      "handle": "example_creator_three",
+      "platform": "Instagram",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_IG_COMPETITORS_WEEKLY",
+      "require_video": true,
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "createdAt",
+        "handle": "owner.username",
+        "caption": "caption",
+        "views": "video.playCount|videoPlayCount|videoViewCount|igPlayCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "saves": null,
+        "duration": "video.duration",
+        "is_video": "isVideo"
+      }
+    },
+    {
+      "account_id": "example_creator_four-Instagram",
+      "handle": "example_creator_four",
+      "platform": "Instagram",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_IG_COMPETITORS",
+      "require_video": true,
+      "fields": {
+        "id": "id",
+        "url": "url",
+        "published_at": "createdAt",
+        "handle": "owner.username",
+        "caption": "caption",
+        "views": "video.playCount|videoPlayCount|videoViewCount|igPlayCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "saves": null,
+        "duration": "video.duration",
+        "is_video": "isVideo"
+      }
+    },
+    {
+      "account_id": "example_creator_one-TikTok",
+      "handle": "example_creator_one",
+      "platform": "TikTok",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_TT_COMPETITORS",
+      "require_video": false,
+      "fields": {
+        "id": "id",
+        "url": "webVideoUrl",
+        "published_at": "createTimeISO",
+        "handle": "authorMeta.name",
+        "caption": "text",
+        "views": "playCount",
+        "likes": "diggCount",
+        "comments": "commentCount",
+        "saves": "collectCount",
+        "duration": "videoMeta.duration",
+        "is_video": null
+      }
+    },
+    {
+      "account_id": "example_creator_two-TikTok",
+      "handle": "example_creator_two",
+      "platform": "TikTok",
+      "type": "apify",
+      "enabled": true,
+      "shared_task_env": "APIFY_TASK_TT_COMPETITORS_WEEKLY",
+      "require_video": false,
+      "fields": {
+        "id": "id",
+        "url": "webVideoUrl",
+        "published_at": "createTimeISO",
+        "handle": "authorMeta.name",
+        "caption": "text",
+        "views": "playCount",
+        "likes": "diggCount",
+        "comments": "commentCount",
+        "saves": "collectCount",
+        "duration": "videoMeta.duration",
+        "is_video": null
+      }
+    }
+  ],
+  "oneup": {
+    "note": "OneUp analytics REST (analyze.oneupapp.io), read with ONEUP_API_KEY. One GET per account returns every post in the window; there is no pagination and TikTok stops at 100 posts, so keep the window at 30 days or less. lib/oneup.ts lifts the derived identity (Instagram shortcode decoded to the media pk, Facebook video id matched to the stored post URL, timestamps read as UTC) into `_oneup` and keeps the OneUp row under `oneup`. Checked against Apify: likes and comments match, views within a few percent; Facebook plays are Meta's own count; YouTube analytics lag 1-3 days. OneUp reports no Instagram or YouTube duration, so those two maps read it from the stored Apify record the envelope keeps at the top level (the Apify paths); a post Apify never read stays null.",
+    "window": "last_30_days",
+    "platforms": {
+      "Instagram": {
+        "posts": "/api/instagram/posts",
+        "list": "data.posts",
+        "overview": "/api/instagram/overview",
+        "followers": "data.total_followers",
+        "fields": {
+          "id": "_oneup.id",
+          "url": "_oneup.url",
+          "published_at": "_oneup.published",
+          "handle": "_oneup.handle",
+          "saves": null,
+          "is_video": null,
+          "caption": "oneup.caption",
+          "views": "oneup.stats.views",
+          "likes": "oneup.stats.likes",
+          "comments": "oneup.stats.comments",
+          "duration": "video.duration"
+        }
+      },
+      "TikTok": {
+        "posts": "/api/tiktok/posts",
+        "list": "data.posts",
+        "overview": "/api/tiktok/overview",
+        "followers": "data.total_followers",
+        "fields": {
+          "id": "_oneup.id",
+          "url": "_oneup.url",
+          "published_at": "_oneup.published",
+          "handle": "_oneup.handle",
+          "saves": null,
+          "is_video": null,
+          "caption": "oneup.caption",
+          "views": "oneup.stats.video_views",
+          "likes": "oneup.stats.likes",
+          "comments": "oneup.stats.comments",
+          "duration": "_oneup.duration"
+        }
+      },
+      "YouTube": {
+        "posts": "/api/youtube/posts",
+        "list": "data.posts",
+        "overview": "/api/youtube/overview",
+        "followers": "data.total_subscribers",
+        "fields": {
+          "id": "_oneup.id",
+          "url": "_oneup.url",
+          "published_at": "_oneup.published",
+          "handle": "_oneup.handle",
+          "saves": null,
+          "is_video": null,
+          "caption": "oneup.title",
+          "views": "oneup.views",
+          "likes": "oneup.likes",
+          "comments": "oneup.comments",
+          "duration": "duration"
+        }
+      },
+      "Facebook": {
+        "posts": "/api/facebook/reels",
+        "list": "data.reels",
+        "overview": null,
+        "followers": null,
+        "fields": {
+          "id": "_oneup.id",
+          "url": "_oneup.url",
+          "published_at": "_oneup.published",
+          "handle": "_oneup.handle",
+          "saves": null,
+          "is_video": null,
+          "caption": "oneup.message",
+          "views": "oneup.stats.fb_reels_total_plays",
+          "likes": "oneup.stats.post_video_likes_by_reaction_type",
+          "comments": null,
+          "duration": null
+        }
+      }
+    }
+  }
+}

@@ -250,7 +250,7 @@ export function readAccountRows(rows:unknown[]):Map<string,AccountRead>{
 
 /** Scripts other than Latin, by the language a caption mostly in that script is taken to be in. */
 const SCRIPTS:[RegExp,string][]=[[/\p{Script=Arabic}/u,'ar'],[/\p{Script=Thai}/u,'th'],[/\p{Script=Han}/u,'zh'],[/[\p{Script=Hiragana}\p{Script=Katakana}]/u,'ja'],
- [/\p{Script=Hangul}/u,'ko'],[/\p{Script=Cyrillic}/u,'ru'],[/\p{Script=Devanagari}/u,'hi'],[/\p{Script=Bengali}/u,'bn'],[/\p{Script=Hebrew}/u,'the owner'],[/\p{Script=Greek}/u,'el']];
+ [/\p{Script=Hangul}/u,'ko'],[/\p{Script=Cyrillic}/u,'ru'],[/\p{Script=Devanagari}/u,'hi'],[/\p{Script=Bengali}/u,'bn'],[/\p{Script=Hebrew}/u,'he'],[/\p{Script=Greek}/u,'el']];
 /**
  * Common short words per language, for captions in Latin letters. Words two languages share ("a", "no", "do",
  * "se", "comment", "die") are left out of both, and so are loanwords every caption uses ("link", "DM", "bio").

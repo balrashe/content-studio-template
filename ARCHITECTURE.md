@@ -3,6 +3,8 @@
 How Content Studio is put together, and why. Read `AGENTS.md` first for the working rules. This file links to code rather than copying it; when the two disagree, the code wins and
 this file is stale.
 
+Note: this file does not yet describe the newest additions: cover pictures (`/api/thumb`, `lib/thumb-*.ts`), cover labels (`lib/jev-cover.ts`, switch `JEV_COVERS_ENABLED`) and wide discovery (`lib/wide-rotation.ts`, `lib/jev-wide.ts`, switch `WIDE_DISCOVERY_ENABLED`). Both switches ship off.
+
 ## 1. System overview
 
 A single-user content intelligence app on Cloudflare Workers (Vinext, React 19, Vite 8) with D1 (SQLite)
@@ -368,7 +370,7 @@ Product rules. Do not weaken them; a test or a decision in the plan pins most of
 12. **Looked-up links, trial reels and UGC data never enter your own-account baselines.**
 13. **No secret in git, logs or error bodies.** Names only in docs and `.env.example`.
 14. **Whole-table reads are not allowed** in request paths; use `lib/posts-read.ts`.
-15. **All "today" and "this week" are America/New_York** (`lib/window.ts`).
+15. **All "today" and "this week" are America/New_York** (`STUDIO_TZ` in `lib/settings.ts`).
 
 ## 12. Known failure modes
 

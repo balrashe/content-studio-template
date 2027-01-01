@@ -42,9 +42,9 @@ const ON={APIFY_TOKEN:'test-token',APIFY_PAID_FREEZE_UNTIL:'off',DECODE_FINDER_E
 const known=async()=>({ids:new Set(),urls:new Set()});
 const spent=(sql,now,field='spent_usd')=>JSON.parse(sql.prepare('SELECT detail FROM daily_jobs WHERE id=?').get(B.billingCycle(now).key)?.detail??'{}')[field]??0;
 
-/** One reel as apify/instagram-hashtag-scraper returns it in keyword mode (field names checked on the 2026-11-15 run). */
-const reel=(i,over={})=>({inputUrl:'https://www.instagram.com/explore/search/keyword/?q=ai%20tools',id:'37000000000000000'+String(i).padStart(2,'0'),type:'Video',shortCode:'Dabcde'+String(i).padStart(4,'0'),
- caption:`Three AI tools I use every day, number ${i} is free #aitools`,url:`https://www.instagram.com/p/Dabcde${String(i).padStart(4,'0')}/`,commentsCount:40+i,displayUrl:`https://cdn.example/media/1`,
+/** One reel as apify/instagram-hashtag-scraper returns it (field names checked on the 2026-11-15 keyword run; the hashtag run's inputUrl is the tag page, as the Format radar reads it). */
+const reel=(i,over={})=>({inputUrl:'https://www.instagram.com/explore/tags/aitools/',id:'37000000000000000'+String(i).padStart(2,'0'),type:'Video',shortCode:'Dabcde'+String(i).padStart(4,'0'),
+ caption:`Three AI tools I use every day, number ${i} is free #aitools`,url:`https://www.instagram.com/p/Dabcde${String(i).padStart(4,'0')}/`,commentsCount:40+i,displayUrl:`https://scontent.cdninstagram.com/v/cover${i}.jpg`,
  likesCount:3000+i,videoPlayCount:120000+i*1000,igPlayCount:100000+i*1000,timestamp:'2026-11-10T12:00:00.000Z',ownerFullName:'Stranger '+i,ownerUsername:'stranger'+i,ownerId:'9'+i,
  productType:'clips',videoDuration:41.5,paidPartnership:false,isPinned:false,sharesCount:12,hashtags:['aitools'],musicInfo:{uses_original_audio:true,song_name:'Original audio',artist_name:'stranger'+i},...over});
 /** A stand-in for the actor runner: records each start and returns `rowsFor(input)`. */
@@ -65,7 +65,8 @@ const jev=(over={})=>{const calls=[];return {calls,fetcher:async(url,init)=>{con
 test('The shipped finder is 8 keywords x 30 reels every 3 days at $0.0023 a reel: three runs under the per-run ceiling, $0.552 a sweep, capped at $6 a month',()=>{
  const raw=JSON.parse(readFileSync(new URL('../config/decode-outside.json',import.meta.url),'utf8')).instagram_keywords;
  assert.equal(raw.enabled,true);
- assert.deepEqual([cfg.enabled,cfg.keywords.length,cfg.reels_per_keyword,cfg.every_days,cfg.max_age_days,cfg.price_per_result_usd,cfg.budget.monthly_usd],[true,8,30,3,60,0.0023,6]);
+ assert.deepEqual([cfg.enabled,cfg.keywords.length,cfg.reels_per_keyword,cfg.every_days,cfg.max_age_days,cfg.price_per_result_usd,cfg.budget.monthly_usd],[true,8,30,3,30,0.0023,6]);
+ assert.equal(cfg.search_mode,'hashtag','the shipped sweep asks for the recent reels under each tag, not keyword hits of any age');
  assert.deepEqual(cfg.keywords,['ai tools','vibe coding','claude code','chatgpt tips','ai agents','ai automation','cursor ai','ai for business']);
  assert.equal(F.FINDER_ACTOR,'apify~instagram-hashtag-scraper');
  const runs=F.planFinderRuns(cfg,0.25);
@@ -79,7 +80,10 @@ test('The shipped finder is 8 keywords x 30 reels every 3 days at $0.0023 a reel
 
 test('The config file cannot raise what the sweep costs: more keywords, more reels, a shorter interval, a bigger month or a free price are clamped',()=>{
  const c=F.readFinderConfig({enabled:true,keywords:Array.from({length:20},(_,i)=>'keyword '+i),reels_per_keyword:500,every_days:1,max_age_days:400,price_per_result_usd:0,budget:{monthly_usd:999}});
- assert.deepEqual([c.keywords.length,c.reels_per_keyword,c.every_days,c.max_age_days,c.budget.monthly_usd],[F.HARD_KEYWORDS,F.HARD_REELS_PER_KEYWORD,F.MIN_EVERY_DAYS,90,F.HARD_MONTHLY_USD]);
+ // The list itself may be long (a sweep takes its terms from it by rotation); what is clamped is how many terms ONE sweep searches.
+ assert.deepEqual([c.keywords.length,c.terms_per_sweep,c.reels_per_keyword,c.every_days,c.max_age_days,c.budget.monthly_usd],[20,F.HARD_KEYWORDS,F.HARD_REELS_PER_KEYWORD,F.MIN_EVERY_DAYS,90,F.HARD_MONTHLY_USD]);
+ assert.equal(F.finderEstimate(c,0.25).keywords,F.HARD_KEYWORDS,'a 20 keyword list still quotes and buys 8 terms a sweep');
+ assert.equal(F.readFinderConfig({enabled:true,keywords:['ai tools'],terms_per_sweep:99}).terms_per_sweep,F.HARD_KEYWORDS);
  assert.equal(c.price_per_result_usd,0.0005,'a price of 0 would make every run look free to the caps');
  // A keyword the actor would reject or split is dropped, never sent; an empty list switches the sweep off.
  assert.deepEqual(F.readFinderConfig({enabled:true,keywords:[' AI   Tools ','#bad','x','semi;colon','ai tools']}).keywords,['ai tools']);
@@ -95,7 +99,7 @@ test('DECODE_FINDER_ENABLED must be exactly "1": unset, "0" or "true" starts no 
   const run=await F.runFinder(db,{...ON,DECODE_FINDER_ENABLED:flag},{now:DUE,known,runActor:a.run});
   assert.equal(run.status,'skipped');assert.equal(run.reason,F.FINDER_OFF);
   assert.equal(a.starts.length,0);assert.equal(writes(),0,'flag '+flag);assert.equal(spent(sql,DUE),0);
-  // Your button obeys the same switch.
+  // The owner's button obeys the same switch.
   const owner=await F.runFinder(db,{...ON,DECODE_FINDER_ENABLED:flag},{now:DUE,owner:true,known,runActor:a.run});
   assert.equal(owner.status,'skipped');assert.equal(a.starts.length,0);assert.equal(writes(),0);
  }
@@ -125,9 +129,9 @@ test('The cron buys only on the deployed Worker, on a due day and hour, with a k
  assert.equal(first.status,'succeeded');assert.equal(a.starts.length,3);
  assert.deepEqual(a.starts.map(s=>s.tuning.maxChargeUsd),[0.207,0.207,0.138]);
  assert.deepEqual(a.starts.map(s=>s.input),[
-  {hashtags:['ai tools','vibe coding','claude code'],keywordSearch:true,resultsType:'reels',resultsLimit:30},
-  {hashtags:['chatgpt tips','ai agents','ai automation'],keywordSearch:true,resultsType:'reels',resultsLimit:30},
-  {hashtags:['cursor ai','ai for business'],keywordSearch:true,resultsType:'reels',resultsLimit:30}],'reels only, keyword mode, no add-on switched on');
+  {hashtags:['aitools','vibecoding','claudecode'],resultsType:'reels',resultsLimit:30},
+  {hashtags:['chatgpttips','aiagents','aiautomation'],resultsType:'reels',resultsLimit:30},
+  {hashtags:['cursorai','aiforbusiness'],resultsType:'reels',resultsLimit:30}],'reels only, hashtag mode (no keywordSearch), no add-on switched on, the same terms with their spaces removed');
  assert.equal(first.reserved_usd,0.552);assert.equal(spent(sql,DUE),0.552);assert.equal(spent(sql,DUE,'decode_finder_usd'),0.552,'reserved under the finder\'s own scope too');
  assert.equal(sql.prepare('SELECT status FROM daily_jobs WHERE id=?').get(F.finderJob(DUE)).status,'succeeded');
  const again=await F.runFinder(db,ON,{now:new Date(DUE.getTime()+600000),known,runActor:a.run});
@@ -202,7 +206,7 @@ test('The free filter drops error rows, unreadable rows, old reels, paid partner
 test('A sweep stores strangers only: watchlist accounts, collected posts, removed creators and repeats are left out, and Hot now does not read them',async()=>{
  const {db,sql}=database();
  await F.removeCreator(db,'Instagram','@Stranger5');
- const a=actor(input=>input.hashtags[0]==='ai tools'?[reel(1),reel(2),reel(3),reel(4),reel(5),reel(6,{timestamp:'2026-09-01T00:00:00.000Z'})]:[reel(1)]);
+ const a=actor(input=>input.hashtags[0]==='aitools'?[reel(1),reel(2),reel(3),reel(4),reel(5),reel(6,{timestamp:'2026-09-01T00:00:00.000Z'})]:[reel(1)]);
  const run=await F.runFinder(db,ON,{now:DUE,runActor:a.run,
   watchlist:async()=>new Set(['Instagram|stranger2']),
   known:async()=>({ids:new Set(['instagram:3700000000000000003']),urls:new Set(['https://www.instagram.com/p/dabcde0004'])})});
@@ -214,20 +218,20 @@ test('A sweep stores strangers only: watchlist accounts, collected posts, remove
  assert.deepEqual(stored,[{id:'instagram:3700000000000000001',handle:'stranger1',search_kind:'finder',search_term:'ai tools',views:101000,sponsored:0}]);
  // A later sweep refreshes the counts of a reel it already has instead of storing it twice.
  const later=new Date(DUE.getTime()+3*86400000);
- const b=actor(input=>input.hashtags[0]==='ai tools'?[reel(1,{igPlayCount:250000})]:[]);
+ const b=actor(input=>input.hashtags[0]==='aitools'?[reel(1,{igPlayCount:250000})]:[]);
  const next=await F.runFinder(db,ON,{now:later,known,runActor:b.run});
  assert.deepEqual([next.stored,next.refreshed,next.deduped.seen_before],[0,1,1]);
  assert.equal(sql.prepare('SELECT views FROM discovered_posts').get().views,250000);
- // Decode reads it as an outside video named by the search that found it; the cover never reaches the page.
+ // Decode reads it as an outside video named by the search that found it; the Jev-only `cover` field never reaches the page, but the stored cover does as `thumbnail`: the shared Thumbnail loads it only through /api/thumb, never from the signed link itself.
  const list=await O.readOutside(db,{now:later});
  assert.equal(list.length,1);
- assert.deepEqual([list[0].source,list[0].creator,list[0].found_by,list[0].thumbnail,'cover' in list[0],list[0].deep],['instagram','stranger1','Instagram search: ai tools',null,false,null]);
+ assert.deepEqual([list[0].source,list[0].creator,list[0].found_by,list[0].thumbnail,'cover' in list[0],list[0].deep],['instagram','stranger1','Instagram search: ai tools','https://scontent.cdninstagram.com/v/cover1.jpg',false,null]);
  // Hot now's viral list reads discovered_posts; its query leaves the finder's unscreened rows out.
  assert.match(readFileSync(new URL('../lib/hot-now.ts',import.meta.url),'utf8'),/FROM discovered_posts WHERE views>=\? AND published_at>=\? AND search_kind<>'finder'/);
 });
 
 test('Removing a creator sticks until restored: their videos leave the outside feed and are not asked about',async()=>{
- const {db}=database();const a=actor(input=>input.hashtags[0]==='ai tools'?[reel(1),reel(2)]:[]);
+ const {db}=database();const a=actor(input=>input.hashtags[0]==='aitools'?[reel(1),reel(2)]:[]);
  await F.runFinder(db,ON,{now:DUE,known,runActor:a.run});
  assert.equal((await O.readOutside(db,{now:DUE})).length,2);
  await F.removeCreator(db,'Instagram','stranger1');await F.removeCreator(db,'Instagram','stranger1');
@@ -240,11 +244,11 @@ test('Removing a creator sticks until restored: their videos leave the outside f
  assert.equal((await O.readOutside(db,{now:DUE})).length,2);
 });
 
-/* ---------------------------------------------------------------- your button */
+/* ---------------------------------------------------------------- the owner's button */
 
 test('The Sweep button buys once for a confirmed press: it skips the schedule and the deployed-only rule, lifts the freeze, and a second press while one runs is refused',async()=>{
- const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='ai tools'?[reel(1),reel(2)]:[]);const j=jev();
- // Local dev, an off day, a frozen account: your confirmed sweep still runs, inside every budget.
+ const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='aitools'?[reel(1),reel(2)]:[]);const j=jev();
+ // Local dev, an off day, a frozen account: the owner's confirmed sweep still runs, inside every budget.
  const env={...ON,APP_ENV:'development',APIFY_PAID_FREEZE_UNTIL:'2099-01-01T00:00:00Z',TYPESAFE_API_KEY:'k'};
  const now=new Date(DUE.getTime()+86400000);
  const r=await O.sweepFinderNow(db,env,now,{runActor:a.run,fetcher:j.fetcher,cover:async()=>null});
@@ -279,7 +283,7 @@ test('The screen keeps a video only when every check is settled the right way, d
 });
 
 test('One request asks an outside video its label and its deep questions; each is stored under its own row and version, and neither is asked twice',async()=>{
- const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='ai tools'?[reel(1),reel(2,{caption:'POV: your neighbour finds the compost'})]:[]);
+ const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='aitools'?[reel(1),reel(2,{caption:'POV: your boss finds ChatGPT'})]:[]);
  await F.runFinder(db,ON,{now:DUE,known,runActor:a.run});
  const covers=[];
  const j=jev();
@@ -291,7 +295,7 @@ test('One request asks an outside video its label and its deep questions; each i
  assert.deepEqual(Object.keys(j.calls[0].questions).sort(),['ai_tech','comment_gate','creative','english','hook_type','niche_fit','owner_relevance','skit','talking_head'],'no script on an outside video, so no drop-off question; remake fit is no longer asked');
  assert.equal(j.calls[0].state.cover,D.DEEP_COVER_REF,'the state names the image; the image itself travels in assets');
  assert.deepEqual(Object.keys(j.calls[0].assets),[D.DEEP_COVER_REF]);
- assert.equal(covers.length,2);assert.match(covers[0],/^https:\/\/cdn\.example\//);
+ assert.equal(covers.length,2);assert.match(covers[0],/^https:\/\/scontent/);
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM outside_labels WHERE id LIKE 'deep:%'").get().n,2);
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM outside_labels WHERE id NOT LIKE 'deep:%'").get().n,2);
  const list=await O.readOutside(db,{now:DUE});
@@ -300,7 +304,7 @@ test('One request asks an outside video its label and its deep questions; each i
  assert.deepEqual([good.deep.dropoff_risk,good.deep.dropoff_confidence,'remake_fit' in good.deep],[null,null,false],'no script: drop-off is unknown, not a risk level, and remake fit is not read');
  assert.deepEqual([skit.deep.screen.verdict,skit.deep.screen.reasons],['dropped',['nobody talking','a skit']]);
  // Nothing is asked again while the text is unchanged; the image link is not part of the hash, so a new link bills nothing.
- sql.prepare("UPDATE discovered_posts SET payload=json_set(payload,'$.displayUrl','https://cdn.example/media/2')").run();
+ sql.prepare("UPDATE discovered_posts SET payload=json_set(payload,'$.displayUrl','https://scontent.cdninstagram.com/v/another.jpg')").run();
  const again=await O.labelOutside(db,{TYPESAFE_API_KEY:'k'},{now:DUE,cap:20,fetcher:j.fetcher,cover:async()=>null});
  assert.deepEqual([again.labeled,j.calls.length],[0,2]);
  // An old cover link is not fetched: past `cover_hours` the screen is asked on the text alone.
@@ -310,14 +314,14 @@ test('One request asks an outside video its label and its deep questions; each i
 });
 
 test('A refused cover image is retried once on the text alone, and a bad deep answer counts as a failed call that stores nothing',async()=>{
- const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='ai tools'?[reel(1)]:[]);
+ const {db,sql}=database();const a=actor(input=>input.hashtags[0]==='aitools'?[reel(1)]:[]);
  await F.runFinder(db,ON,{now:DUE,known,runActor:a.run});
  let n=0;
  const run=await O.labelOutside(db,{TYPESAFE_API_KEY:'k'},{now:DUE,cap:20,cover:async()=>({data_base64:'AAAA',format:'jpeg'}),
   fetcher:async(url,init)=>{n++;const body=JSON.parse(init.body);if(body.assets)return new Response('image rejected',{status:400});return Response.json({model:'m',answers:{...LABEL_OK,...DEEP_OK},usage:{input_tokens:10}});}});
  assert.deepEqual([n,run.labeled,run.with_image],[2,1,0]);
  assert.equal(JSON.parse(sql.prepare("SELECT label FROM outside_labels WHERE id LIKE 'deep:%'").get().label).image,false);
- const second=database();await F.runFinder(second.db,ON,{now:DUE,known,runActor:actor(input=>input.hashtags[0]==='ai tools'?[reel(1)]:[]).run});
+ const second=database();await F.runFinder(second.db,ON,{now:DUE,known,runActor:actor(input=>input.hashtags[0]==='aitools'?[reel(1)]:[]).run});
  const bad=await O.labelOutside(second.db,{TYPESAFE_API_KEY:'k'},{now:DUE,cap:20,cover:async()=>null,fetcher:async()=>Response.json({model:'m',answers:LABEL_OK,usage:{input_tokens:10}})});
  assert.deepEqual([bad.labeled,bad.failed],[0,1]);
  assert.equal(second.sql.prepare('SELECT COUNT(*) n FROM outside_labels').get().n,0,'half an answer stores neither label');
@@ -327,7 +331,7 @@ test('Competitor posts get the same deep questions, only recent organic ones, mo
  const {db,sql}=database();const now=new Date('2026-11-15T16:00:00Z');
  const put=(id,over={})=>{const p={id,platform:'Instagram',creator:'rival',own:false,example:false,sponsored:false,published_at:'2026-11-10T12:00:00.000Z',views:1000,raw:{caption:'Caption of '+id},transcript:null,theme_tags:[],duration:30,...over};
   sql.prepare('INSERT INTO posts (id,account_id,published_at,url,format_class,payload) VALUES (?,?,?,?,?,?)').run(id,'a',p.published_at,'https://x/'+id,'other',JSON.stringify(p));};
- put('p-low',{views:500});put('p-high',{views:90000,transcript:'Stop watering a lawn like this. Here is a better way.'});put('p-mid',{views:7000});
+ put('p-low',{views:500});put('p-high',{views:90000,transcript:'Stop using ChatGPT like this. Here is what to do instead.'});put('p-mid',{views:7000});
  put('p-own',{own:true});put('p-paid',{sponsored:true});put('p-old',{published_at:'2026-09-01T00:00:00.000Z'});put('p-empty',{raw:{},transcript:null});
  const rows=()=>readLabelRows(db);
  const j=jev();
@@ -336,7 +340,7 @@ test('Competitor posts get the same deep questions, only recent organic ones, mo
  assert.deepEqual(Object.keys(j.calls[0].questions).sort(),['ai_tech','dropoff_risk','english','hook_type','owner_relevance','skit','talking_head'],'a post keeps its own label: only the deep questions are asked, drop-off too because this post has a transcript');
  assert.ok(!('dropoff_risk' in j.calls[1].questions),'the next post has no transcript, so drop-off is not asked');
  assert.equal(JSON.parse(sql.prepare("SELECT label FROM outside_labels WHERE id='deep:p-mid'").get().label).dropoff_missing,'needs a transcript');
- assert.match(j.calls[0].state.transcript,/Stop watering a lawn/,'the most viewed goes first, with its transcript');
+ assert.match(j.calls[0].state.transcript,/Stop using ChatGPT/,'the most viewed goes first, with its transcript');
  assert.deepEqual(sql.prepare("SELECT id FROM outside_labels ORDER BY id").all().map(r=>r.id),['deep:p-high','deep:p-mid']);
  assert.equal(JSON.parse(sql.prepare("SELECT label FROM outside_labels WHERE id='deep:p-high'").get().label).v,D.DEEP_VERSION);
  // The page reads them back by post id; a post whose text changed since reads as not asked.
@@ -489,4 +493,55 @@ test('"Times their usual" appears only once a creator has enough other stored vi
 test('Creators the sweeps turned up are listed with what is stored for them, the ones with a kept video first',()=>{
  const t=S.trackedCreators([vid('a',{creator:'One',views:500000,screen:'dropped'}),vid('b',{creator:'Two',views:20000}),vid('c',{creator:'two',views:40000,screen:null,publishedAt:'2026-11-15T00:00:00.000Z'}),vid('d',{creator:'Three',views:null,screen:'unsure'})]);
  assert.deepEqual(t.map(c=>[c.creator,c.videos,c.kept,c.top,c.usual,c.latest]),[['Two',2,1,40000,null,'2026-11-15T00:00:00.000Z'],['One',1,0,500000,null,'2026-11-14T12:00:00.000Z'],['Three',1,0,null,null,'2026-11-14T12:00:00.000Z']]);
+});
+
+/* ---------------------------------------------------------------- freshness (2026-11-25) */
+
+test('Freshness: the sweep searches recent reels by hashtag, the keyword mode is still one setting away, and each sweep records how many of its reels were new',async()=>{
+ // The actor's public input has no date or sort field, so the mode is the only lever: hashtag mode sends no keywordSearch and no spaces.
+ assert.deepEqual(F.finderInput(cfg,['ai tools','vibe coding']),{hashtags:['aitools','vibecoding'],resultsType:'reels',resultsLimit:30});
+ const kw=F.readFinderConfig({enabled:true,keywords:['ai tools'],search_mode:'keyword'});
+ assert.deepEqual(F.finderInput(kw,['ai tools']),{hashtags:['ai tools'],keywordSearch:true,resultsType:'reels',resultsLimit:30});
+ assert.equal(F.readFinderConfig({enabled:true,keywords:['ai tools'],search_mode:'anything else'}).search_mode,'hashtag','an unknown mode is the default, not a third mode');
+ assert.equal(F.readFinderConfig({}).max_age_days,30,'a reel older than the 31 days Decode reads would be bought and never shown');
+ // The price is the same in both modes: the same reels asked for.
+ assert.equal(F.finderEstimate({...cfg,search_mode:'keyword'},0.25).total_usd,F.finderEstimate(cfg,0.25).total_usd);
+ // A sweep's record: the mode, and how many stored reels were posted in the last 14 days (the figure that shows the buy was new).
+ const {db}=database();
+ const a=actor(i=>i.hashtags[0]==='aitools'?[reel(1,{timestamp:new Date(DUE.getTime()-2*86400000).toISOString()}),reel(2,{timestamp:new Date(DUE.getTime()-20*86400000).toISOString()})]:[]);
+ const run=await F.runFinder(db,ON,{now:DUE,known,runActor:a.run});
+ assert.deepEqual([run.search_mode,run.fresh_14d,run.stored],['hashtag',1,2]);
+ // The row's echo is the tag, and it is matched back to the term as written in the config.
+ const found=(await O.readOutside(db,{now:DUE})).map(v=>v.found_by);
+ assert.deepEqual(found.sort(),['Instagram search: ai tools','Instagram search: ai tools']);
+});
+
+test('Freshness: Decode\'s outside list comes back newest first, and the hourly labeller asks about the newest videos first',async()=>{
+ const rows=[{id:'a',published_at:'2026-11-01T00:00:00Z'},{id:'c',published_at:'2026-11-14T00:00:00Z'},{id:'b',published_at:'2026-11-14T00:00:00Z'},{id:'bad',published_at:'nope'},{id:'d',published_at:'2026-11-10T00:00:00Z'}];
+ assert.deepEqual(O.newestFirst(rows).map(r=>r.id),['b','c','d','a','bad'],'newest first, ties by id, an unreadable date last (unknown is not new)');
+ // Through the real reader: a stored older reel and a newer one come back in that order whatever the order they were stored in.
+ const {db}=database();
+ const a=actor(i=>i.hashtags[0]==='aitools'?[reel(1,{timestamp:'2026-11-05T12:00:00.000Z'}),reel(2,{timestamp:'2026-11-14T12:00:00.000Z'}),reel(3,{timestamp:'2026-11-09T12:00:00.000Z'})]:[]);
+ await F.runFinder(db,ON,{now:DUE,known,runActor:a.run});
+ assert.deepEqual((await O.readOutside(db,{now:DUE})).map(v=>v.creator),['stranger2','stranger3','stranger1']);
+ // The labeller takes the newest first: with room for one call, the 14 November reel is the one asked, not the one with the most views.
+ const j=jev();
+ const r=await O.labelOutside(db,{TYPESAFE_API_KEY:'k'},{now:DUE,cap:1,fetcher:j.fetcher,cover:async()=>null,known});
+ assert.equal(r.labeled,1);
+ assert.match(JSON.stringify(j.calls[0]),/number 2 is free/);
+});
+
+test('Freshness: a fresh-first shortlist orders by age band, then opened-or-not, then score; a window cuts by publish day and never lists an unknown date',()=>{
+ const day=n=>new Date(Date.parse(NOW)-n*86400000).toISOString();
+ const v=[vid('old-huge',{views:9000000,publishedAt:day(20)}),vid('week',{views:200000,publishedAt:day(6)}),vid('new',{views:20000,publishedAt:day(1)}),vid('new-big',{views:90000,publishedAt:day(2)}),vid('nodate',{views:5000000,publishedAt:'?'})];
+ const plain=S.shortlist(v,NOW).kept.map(r=>r.video.id);
+ assert.deepEqual([plain[0],plain.at(-1)],['old-huge','nodate'],'without the option the order is the score alone, as before: the old hit leads');
+ assert.deepEqual(S.shortlist(v,NOW,{fresh:true}).kept.map(r=>r.video.id),['new-big','new','week','old-huge','nodate']);
+ assert.deepEqual(S.shortlist(v,NOW,{fresh:true,seen:new Set(['new-big'])}).kept.map(r=>r.video.id).slice(0,2),['new','new-big'],'opened goes after unopened inside the band');
+ assert.deepEqual(S.shortlist(v,NOW,{fresh:true,seen:new Set(['new','new-big'])}).kept.map(r=>r.video.id).slice(2,3),['week'],'but never behind an older band');
+ const windowed=S.shortlist(v,NOW,{fresh:true,within:x=>S.isFresh(x.publishedAt,NOW,14)});
+ assert.deepEqual(windowed.kept.map(r=>r.video.id),['new-big','new','week'],'the 20 day old hit and the video with no date are outside 14 days');
+ assert.deepEqual([S.isFresh('?',NOW,30),S.isFresh(day(-1),NOW,30),S.isFresh(day(29),NOW,30)],[false,false,true],'unknown and future are never fresh');
+ assert.deepEqual([null,0,3,3.1,7,14,15].map(S.freshBand),[4,0,0,1,1,2,3]);
+ assert.deepEqual([S.DEFAULT_FRESH_DAYS,...S.FRESH_WINDOWS],[14,7,14,30]);
 });

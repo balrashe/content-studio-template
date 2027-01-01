@@ -259,7 +259,7 @@ export default function TrialsPanel({posts,loading}:{posts:Post[];loading:boolea
 
  function exportCsv(){
   const url=URL.createObjectURL(new Blob(['﻿'+trialCsv(trials)],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download='trial-reels.csv';a.click();URL.revokeObjectURL(url);
+  const a=document.createElement('a');a.href=url;a.download='studio-trial-reels.csv';a.click();URL.revokeObjectURL(url);
   toast(`${trials.length} trial rows exported.`);
  }
 

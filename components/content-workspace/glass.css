@@ -1,0 +1,48 @@
+/* The glass look's shared pieces: list rows, the video card, the pills and the pastel thumbnail. Every colour is a token (app/paper-theme.css). */
+.cw-list{display:flex;flex-direction:column;gap:2px}
+.cw-listcard{padding:22px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.cw-listhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 12px 6px}
+/* A list row: no divider lines, a soft tint on hover. */
+.cw-row{display:flex;align-items:center;gap:14px;padding:10px 12px;border:0;border-radius:var(--radius-row);background:none;color:inherit;font:inherit;text-align:left;width:100%;min-width:0;transition:background var(--ease)}
+.cw-row:hover{background:var(--surface-raised)}
+.cw-rowmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.cw-rowtitle{font-size:14px;font-weight:600;line-height:1.3}
+.cw-rowsub{font-size:12px;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cw-rownum{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;font-weight:600;flex:none;text-align:right}
+.cw-rownum small{font-size:12px;font-weight:600;color:var(--text-2)}
+.cw-rank{width:22px;font-size:13px;font-weight:600;color:var(--text-2);flex:none}
+.cw-rowthumb{position:relative;overflow:hidden;width:40px;height:56px;border-radius:10px;flex:none;border:1px solid var(--line)}
+.cw-rowthumb img,.cw-vthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* The picture (thumbnail.tsx): the pastel box behind it shows while it loads; alt text never paints; a failed picture is removed, so no broken-image icon. */
+.cw-thumb-img{display:block;color:transparent;font-size:0}
+.cw-drawer-titlerow{display:flex;gap:14px;align-items:flex-start}
+.cw-drawer-titlerow .cw-drawer-thumb{width:56px;height:80px}
+/* Pills */
+.cw-mult{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--radius-pill);background:var(--cw-green-soft);color:var(--cw-green);white-space:nowrap}
+.cw-tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--radius-pill);background:var(--surface-raised);border:1px solid var(--line);color:var(--text-2)}
+.cw-up{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--radius-pill);background:var(--cw-green-soft);color:var(--cw-green)}
+.cw-iconbtn{padding:0;width:40px}
+.cw-iconbtn[aria-pressed=true]{background:var(--cw-orange-soft);border-color:rgba(10,132,255,.35);color:var(--accent-hover)}
+/* The video card: a tall thumbnail (a pastel stand-in when none was collected), a white views pill, a few quiet lines. */
+.cw-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.cw-vcard{padding:14px;display:flex;flex-direction:column;gap:10px;border-radius:18px;transition:border-color .15s ease}
+.cw-vcard:hover{border-color:var(--line-strong)}
+.cw-vthumb{position:relative;overflow:hidden;aspect-ratio:9/16;border-radius:12px;border:1px solid var(--line);display:block;width:100%;padding:0}
+/* No picture yet (or none collected): the pale box keeps its shape and carries one centred dot. */
+.cw-vthumb:not(:has(img))::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--text-3);opacity:.45}
+button.cw-vthumb{cursor:pointer;font:inherit}
+.cw-vviews{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:var(--radius-pill);font-size:12px;font-weight:600;color:var(--text-strong);background:rgba(255,255,255,.94);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;z-index:1}
+.cw-vtop{position:absolute;right:10px;top:10px;z-index:1}
+.cw-vdot{position:absolute;left:10px;bottom:10px;z-index:1;display:inline-flex}
+.cw-vdot .cw-dot{width:10px;height:10px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.cw-vbody{display:flex;flex-direction:column;gap:6px;padding:0 6px;min-width:0}
+.cw-vmeta{font-size:12px;color:var(--text-2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.cw-vtitle{font-size:13px;font-weight:500;line-height:1.35;min-height:35px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;background:none;border:0;padding:0;text-align:left;color:inherit;font-family:inherit}
+button.cw-vtitle:hover{color:var(--accent-hover)}
+.cw-vfoot{display:flex;align-items:center;gap:6px;padding:0 4px 4px;flex-wrap:wrap}
+.cw-vfoot .cw-iconbtn:last-child{margin-left:auto}
+@media(max-width:700px){.cw-vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cw-vcard{padding:10px}}
+@media(max-width:420px){.cw-vgrid{grid-template-columns:minmax(0,1fr)}}
+/* Notices and the quiet in-card blocks follow the same radii. */
+.cw-notice{border-radius:var(--radius-inner);border-color:rgba(201,52,44,.25)}
+.cw-notice-info{background:var(--glass-flat-bg);border-color:var(--line)}

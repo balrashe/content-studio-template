@@ -9,17 +9,33 @@ saved Apify tasks is billed by Apify on its own schedule, to your Apify account.
 
 ## 1. Run it locally with an empty database (free)
 
-Requirements: Node 22.18 or newer, git.
+Requirements: Node 22.18 or newer, git. Every command below works in Windows PowerShell and in a Mac or Linux terminal; where they differ, both are shown.
 
 ```bash
 npm ci
+```
+
+Make your two settings files (`.dev.vars` for the local Worker, `.env.local` for the helper scripts):
+
+```powershell
+# Windows PowerShell
+Copy-Item .dev.vars.example .dev.vars
+Copy-Item .dev.vars.example .env.local
+```
+
+```bash
+# Mac or Linux
 cp .dev.vars.example .dev.vars
+cp .dev.vars.example .env.local
+```
+
+```bash
 npm run db:init
 npm run dev          # http://localhost:5173
 ```
 
 The dashboard loads with no data and says which setting is missing. Local data lives in
-`.wrangler/state/v3/d1`. Delete that folder to start over.
+`.wrangler/state/v3/d1`. To start over, stop `npm run dev` and run `npm run db:reset`.
 
 Run the checks once to prove your copy is healthy:
 
@@ -33,7 +49,7 @@ npm run build
 
 Edit these, in this order:
 
-1. `lib/model.ts`, the `accounts` list. Replace `your_handle` with your handle on each platform you
+1. `lib/roster.ts`, the `accounts` list. Replace `your_handle` with your handle on each platform you
    use and edit the profile URLs. Replace the `example_creator_*` entries with real competitors.
    Tier 1 is scraped daily, tier 2 weekly. `ideaOnly` marks a creator you study but never remake.
 2. `config/sources.json`. One entry per account and platform. For your own accounts set
@@ -42,14 +58,30 @@ Edit these, in this order:
    Set `enabled` to `false` for a platform you do not use (Facebook ships disabled).
 3. `oneup_id` fields in `config/sources.json` are only used if you have a OneUp account. Delete
    the field, or leave it, if you do not use OneUp. The shipped ids are fake.
-4. `STUDIO_TZ` in `lib/window.ts` if you are not on US Eastern time.
-5. `xWatch` in `lib/model.ts`: X handles shown on the research-only watchlist. They are never
+4. `lib/settings.ts`: `STUDIO_TZ` if you are not on US Eastern time, and `BILLING_CYCLE_DAY`, the day
+   your Apify billing cycle starts.
+5. `xWatch` in `lib/roster.ts`: X handles shown on the research-only watchlist. They are never
    collected. Replace or empty the list.
-6. `config/ugc-accounts.json`, `config/ugc-pay.json`: only if you do UGC client work. Otherwise
-   leave them, they are fake.
+6. `config/ugc-accounts.json`, `config/ugc-pay.json`: only if you do UGC client work. They ship empty
+   and the UGC screen says so. For the shape of a client and its pay terms, copy from the invented
+   examples in `tests/fixtures/example/config`.
 
-Then run `npm run check` and `npm run test:logic`. `tests/scrape-window.test.mjs` fails if
-`lib/model.ts` and `config/sources.json` disagree, which tells you exactly what you missed.
+Then run these:
+
+```bash
+npm run check:roster
+npm run check
+npm run test:logic
+```
+
+`check:roster` lists every account that is in one of the first two files and not the other. The tests
+use their own frozen example setup (`tests/fixtures/example`), so your edits do not break them.
+
+Last, clear the example rows out of the local database. Stop `npm run dev` first:
+
+```bash
+npm run db:reset
+```
 
 ## 3. Apify account and token (free to create, collection is billed by Apify)
 
@@ -61,9 +93,17 @@ Then run `npm run check` and `npm run test:logic`. `tests/scrape-window.test.mjs
 
 ## 4. Create the saved tasks (billed by Apify)
 
-The Worker never starts a scraper. It reads the last successful run of a saved task. So you create
-one saved task per row below in Apify (Console, Actors, pick the actor, Save as a task), give each a
-schedule, and put the task id in the matching variable.
+Create one saved task per row below in Apify (Console, Actors, pick the actor, Save as a task), give
+each a schedule, and put the task id in the matching variable. A sync reads the last successful run of
+each task and starts nothing.
+
+Know what else the app can do with these tasks once your token and task ids are in:
+
+- **Scrape now** starts paid runs, after showing a quote that you confirm.
+- The deployed Worker rewrites the date window and item caps inside your saved tasks once a day, at
+  07:00 studio time, so schedule the tasks after that (for example 08:20).
+- The Competitors page can add and remove profiles in a saved task.
+- The paid switches in part 9 start runs of their own. All of them ship off.
 
 | Variable | Actor | Task input | Suggested schedule |
 | --- | --- | --- | --- |
@@ -77,7 +117,7 @@ schedule, and put the task id in the matching variable.
 | `APIFY_TASK_TT_COMPETITORS_WEEKLY` | same | tier 2 handles | weekly |
 
 The task id is the short id in the task's URL in the Apify console. If you do not want the weekly
-tier, delete those entries from `config/sources.json` and the tier 2 accounts from `lib/model.ts`.
+tier, delete those entries from `config/sources.json` and the tier 2 accounts from `lib/roster.ts`.
 
 If you choose a different actor, the output field names must match the `fields` map for that
 platform in `config/sources.json` (for example Instagram `owner.username`, `createdAt`,
@@ -90,11 +130,23 @@ small `maxItems` and read one run's cost before you schedule it daily.
 Put the task ids in `.dev.vars` and `.env.local`. Then, with the local app running, call a sync
 (this reads existing runs and costs nothing):
 
-```bash
-curl -s -X POST http://localhost:5173/api/sync -H "authorization: Bearer $INGEST_TOKEN"
+```powershell
+# Windows PowerShell
+Invoke-RestMethod -Method Post -Uri http://localhost:5173/api/sync -Headers @{Authorization='Bearer YOUR_INGEST_TOKEN'}
 ```
 
-`INGEST_TOKEN` is a long random string you make up (for example `openssl rand -hex 32`).
+```bash
+# Mac or Linux
+curl -s -X POST http://localhost:5173/api/sync -H "authorization: Bearer YOUR_INGEST_TOKEN"
+```
+
+`INGEST_TOKEN` is a long random string you make up. This prints one:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Put it in `.dev.vars` and `.env.local`, and restart `npm run dev` after changing `.dev.vars`.
 
 ## 5. Cloudflare account and D1 database (free tier is enough)
 
@@ -136,8 +188,8 @@ Worker's address.** The address is known before the Worker exists, so do it in t
      Application Audience (AUD) tag from the application's overview.
    - By script: create a Cloudflare API token with the three Access permissions listed at the top of
      `scripts/access-setup.mjs`, then run
-     `CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/access-setup.mjs`. It prints the values to
-     copy. **This script was written from Cloudflare's API documentation and has not been run against a live account
+     `node --env-file=.env.local scripts/access-setup.mjs`, with `CLOUDFLARE_ACCOUNT_ID` and
+     `CLOUDFLARE_API_TOKEN` added to `.env.local`. It prints the values to copy. **This script was written from Cloudflare's API documentation and has not been run against a live account
      by the template authors**, so check the result in the Zero Trust dashboard. The by-hand route is the tested one.
 4. Put `OWNER_EMAIL`, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` into `wrangler.jsonc` `vars`. Now `npm run deploy` will run.
 5. After the first deploy, open the address and confirm you get the Access login page, not the dashboard. If you see
@@ -148,10 +200,10 @@ in `lib/auth.ts`. Change it there and keep the rule that no route is reachable w
 
 ## 7. Secrets and the first deploy (you approve each step)
 
-Put every secret in `.env.local`. That file is made the same way as `.dev.vars`: `cp .dev.vars.example .env.local`, then fill in the values (both files are gitignored, and the format is the same `NAME=value` lines). Then:
+Put every secret in `.env.local`. That file is made the same way as `.dev.vars` (part 1); fill in the values (both files are gitignored, and the format is the same `NAME=value` lines). Then:
 
 ```bash
-npm run deploy:secrets -- --dry-run   # lists the names it would push, sends nothing
+node scripts/deploy-secrets.mjs --dry-run   # lists the names it would push, sends nothing
 npm run deploy:secrets                # pushes them to the Worker with wrangler secret bulk
 npx wrangler d1 migrations apply content-studio --remote
 npm run deploy                        # preflight, build, wrangler deploy
@@ -175,6 +227,7 @@ database in the Cloudflare dashboard.
 | Jev labels (TypeSafe) | `TYPESAFE_API_KEY` | format, theme and niche-fit labels on posts. | fractions of a cent a call |
 | OneUp analytics | `ONEUP_API_KEY` | analytics for your own and UGC client accounts | your OneUp plan |
 | YouTube search | `YOUTUBE_API_KEY` | free YouTube Data API v3 key for Hot now, Decode and New formats. Create a project in Google Cloud Console, enable "YouTube Data API v3" for it (APIs & Services, Library), then create an API key (APIs & Services, Credentials) and restrict it to that API. A key without the API enabled answers 403 and the searches stay off. | free quota (10,000 units a day) |
+| Cover labels | `TYPESAFE_API_KEY` and `JEV_COVERS_ENABLED="1"` | a format chip on Decode videos, read from the cover picture | paid per picture |
 | Format descriptions | `ANTHROPIC_API_KEY` | written descriptions of new formats | about $0.0005 a call |
 
 Leave a variable blank to keep that feature off. None of them are needed for the core dashboard.
@@ -192,7 +245,7 @@ The agent door lets an AI client read your data (outliers, remake candidates, yo
 your film list. It is read-only unless you set `AGENT_WRITE_ENABLED` to `"1"`.
 
 1. Make up `AGENT_API_KEY` (a long random string) and push it as a Worker secret.
-2. Create the Access service token for the agent: `node scripts/access-setup.mjs --agent-only`,
+2. Create the Access service token for the agent: `node --env-file=.env.local scripts/access-setup.mjs --agent-only`,
    or by hand as described in `docs/MCP.md`. Put the client id in `wrangler.jsonc` as
    `AGENT_CLIENT_ID` and the Access application AUD as `AGENT_ACCESS_AUD`.
 3. On the machine that runs the agent, put `STUDIO_URL`, `CF_AGENT_CLIENT_ID`,
@@ -200,11 +253,11 @@ your film list. It is read-only unless you set `AGENT_WRITE_ENABLED` to `"1"`.
 4. Register the MCP server:
 
    ```bash
-   claude mcp add content-studio --scope user -- /path/to/repo/mcp/bin/with-env.sh /path/to/envfile node /path/to/repo/mcp/bin/studio-mcp.mjs
+   claude mcp add content-studio --scope user -- node --env-file=/path/to/envfile /path/to/repo/mcp/bin/studio-mcp.mjs
    ```
 
    For Codex, add the same command to its MCP configuration.
-5. Check it: `node mcp/bin/studio.mjs doctor`.
+5. Check it: `node --env-file=/path/to/envfile mcp/bin/studio.mjs doctor`.
 
 `docs/MCP.md` has the full tool list, the command line tool (`studio record`, `studio audit`,
 `studio decode`) and the Python SDK.
@@ -214,7 +267,10 @@ your film list. It is read-only unless you set `AGENT_WRITE_ENABLED` to `"1"`.
 | Symptom | Likely cause |
 | --- | --- |
 | The page is empty after a sync | the task has no successful run yet, or the task id variable is blank. Run the task once in Apify. |
-| A platform is missing from every sync | its `APIFY_TASK_*` secret was not pushed. Run `npm run deploy:secrets -- --dry-run` and compare. |
+| A platform is missing from every sync | its `APIFY_TASK_*` secret was not pushed. Run `node scripts/deploy-secrets.mjs --dry-run` and compare. |
 | `npm run deploy` stops with "Deployment blocked" | `OWNER_EMAIL`, `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` is blank in `wrangler.jsonc`. |
-| `npm run test:logic` fails after you edit the roster | `lib/model.ts` and `config/sources.json` disagree, or a test pins an example handle. Read the failing assertion. |
+| A new account never shows up | `lib/roster.ts` and `config/sources.json` disagree. Run `npm run check:roster`. |
+| Example accounts still appear after you renamed them | stop `npm run dev` and run `npm run db:reset`. |
+| A sync answers 401 naming `INGEST_TOKEN` | the value you sent differs from `.dev.vars`, or `.dev.vars` has it blank. Restart `npm run dev` after editing it. |
+| PowerShell says running scripts is disabled when you type `npm` or `npx` | type `npm.cmd` and `npx.cmd`, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. |
 | Views are null for Instagram | the scraper hid the play count for that account. The app shows unknown, not zero. |

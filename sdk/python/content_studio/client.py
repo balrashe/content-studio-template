@@ -12,8 +12,7 @@ import urllib.request
 from .format import dumps, render
 from .tools import BY_METHOD, SCOPES, pick, shape, validate  # noqa: F401  (SCOPES re-exported)
 
-DEFAULT_URL = "https://your-worker.your-subdomain.workers.dev"
-REQUIRED_ENV = ["CF_AGENT_CLIENT_ID", "CF_AGENT_CLIENT_SECRET", "AGENT_API_KEY"]
+REQUIRED_ENV = ["STUDIO_URL", "CF_AGENT_CLIENT_ID", "CF_AGENT_CLIENT_SECRET", "AGENT_API_KEY"]
 _KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _CF_RE = re.compile(r"^\s*error code:\s*(\d{3,5})\b", re.I)
 MAX_RETRY_AFTER = 5  # seconds; a longer Retry-After is reported, not slept through
@@ -132,12 +131,14 @@ class ContentStudio:
         self.backoff = tuple(backoff) or (0,)
         self._sleep = sleep  # injectable so tests do not wait
         self._env = merged
+        if base_url:
+            merged["STUDIO_URL"] = base_url
         missing = self.missing_env()
-        self.base = str(base_url or merged.get("STUDIO_URL") or DEFAULT_URL).rstrip("/")
+        self.base = str(base_url or merged.get("STUDIO_URL") or "").strip().rstrip("/")
         self.timeout = timeout
         if missing and strict:
             raise AgentError("Missing environment variables: %s. Set them or pass env_file= (see docs/MCP.md)." % ", ".join(missing), code="config")
-        if urllib.parse.urlsplit(self.base).scheme not in ("http", "https"):
+        if self.base and urllib.parse.urlsplit(self.base).scheme not in ("http", "https"):
             raise AgentError("STUDIO_URL must start with http:// or https://.", code="config")
         self._headers = {
             "CF-Access-Client-Id": str(merged.get("CF_AGENT_CLIENT_ID", "")).strip(),
@@ -309,7 +310,6 @@ class ContentStudio:
             bad = k in missing
             ok = ok and not bad
             lines.append("%s  %s %s" % ("FAIL" if bad else "pass", k, "is not set" if bad else "is set"))
-        lines.append("info  STUDIO_URL %s" % ("is set" if self._env.get("STUDIO_URL") else "not set, using " + DEFAULT_URL))
         if missing:
             lines.append("FAIL  access check skipped")
             return False, lines

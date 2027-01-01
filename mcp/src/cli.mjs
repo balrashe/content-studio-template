@@ -1,4 +1,4 @@
-import {createClient, missingEnv, REQUIRED_ENV, DEFAULT_URL, AgentError} from './client.mjs';
+import {createClient, missingEnv, REQUIRED_ENV, AgentError} from './client.mjs';
 import {TOOLS, cleanArgs, flagName, flagHint} from './tools.mjs';
 import {render, QUEUE_STATUSES} from './format.mjs';
 
@@ -26,7 +26,7 @@ Options
   --json     Print raw JSON only
   --help     Show this help
 
-Env: ${REQUIRED_ENV.join(', ')}; STUDIO_URL optional (default ${DEFAULT_URL}).
+Env (all required): ${REQUIRED_ENV.join(', ')}. STUDIO_URL is the address of your own deployed Worker; there is no default.
 `;
 
 /** `--days 21`, `--days=21` and bare switches like `--include-accounts`. Boolean switches are known from the table so they never swallow the next word. */
@@ -59,7 +59,6 @@ export async function runCli(argv, {env = process.env, fetchImpl, clientOpts, ou
   const missing = missingEnv(env);
   let failed = false;
   for (const k of REQUIRED_ENV) { const bad = missing.includes(k); failed ||= bad; out(`${bad ? 'FAIL' : 'pass'}  ${k} ${bad ? 'is not set' : 'is set'}`); }
-  out(`info  STUDIO_URL ${env.STUDIO_URL ? 'is set' : `not set, using ${DEFAULT_URL}`}`);
   if (missing.length) { out('FAIL  access check skipped'); return 1; }
   try { await createClient({env, fetchImpl, ...clientOpts}).get('hot'); out('pass  GET /api/agent/hot answered 200'); }
   catch (e) { failed = true; out(`FAIL  ${e instanceof AgentError ? e.message : 'unexpected error'}`); }

@@ -14,6 +14,10 @@
    appended after the rules; a colour that is not in this block is either a
    platform indicator hue (the only saturated colour in the product) or a bug.
 
+   NOTE (2026-11 UI glass restyle): the app is light only, in the glass look the owner picked (ground #EEF1F6 with two soft glows,
+   frosted white surfaces). The block below is the unused dark base; app/paper-theme.css redeclares every token the workspace
+   reads on html.paper, so none of these dark values reaches a screen.
+
    Surfaces are pure black with near-black cards. Hierarchy is carried by white
    at decreasing opacity rather than by separate greys, so every text pair has a
    contrast ratio that can be read straight off the token name.
@@ -148,14 +152,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* --- Base ------------------------------------------------------------------ */
 *{box-sizing:border-box}
-body{margin:0;background:var(--surface-0);color:var(--text-1);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:var(--text-md);line-height:1.55;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--surface-0);color:var(--text-1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:var(--text-md);line-height:1.55;-webkit-font-smoothing:antialiased}
 button,a,input,textarea,select{touch-action:manipulation}
 button,a{transition:background .15s ease,color .15s ease,border-color .15s ease,transform .09s ease}
 button{cursor:pointer;font:inherit}

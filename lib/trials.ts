@@ -27,7 +27,7 @@
    it". coldComparison() answers that and refuses to collapse it into a verdict:
    it returns the two numbers, the count behind the median, and a sentence saying
    in plain words that they are different measurements. warmFloorNote() is the
-   same discipline applied to your supplied floors, which were derived from
+   same discipline applied to the owner's supplied floors, which were derived from
    warm-audience posts and therefore do not describe a trial at all. It is never
    shown by default.
 

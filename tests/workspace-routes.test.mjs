@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {readFile} from 'node:fs/promises';
 import {resolveRoute,knownSections,channelSections,documentTitle,ownPaths,utilityPaths,ugcPaths} from '../lib/content-workspace/routes.ts';
 const root=fileURLToPath(new URL('..',import.meta.url));
 // The page reads the Worker binding through `cloudflare:workers`, which only the Workers runtime provides: a stand-in whose
@@ -25,7 +26,7 @@ test('an address is a section, a creator page, a retired address with its replac
  assert.equal(resolveRoute('/themes/extra').redirect,null,'a retired address with a tail is simply not found');
 });
 
-test('every route in the sidebar is a known section, and the channels filter only pages that read the loaded posts',()=>{
+test('every route in the nav is a known section, and the platform filter applies only to pages that read the loaded posts',()=>{
  for(const [key,,url] of [...ownPaths,...ugcPaths,...utilityPaths]){assert.ok(knownSections.includes(key),key);assert.equal(resolveRoute(url).section,key,url);}
  for(const off of ['ideas','hot','formats','sources','trials','ugc','not-found'])assert.ok(!channelSections.includes(off),off);
  for(const on of channelSections)assert.ok(knownSections.includes(on),on);
@@ -58,13 +59,13 @@ test('the server page raises 404 for an unknown address and a redirect for a ret
  globalThis.__routeEnv={};assert.equal(await outcome(['competitors','anyone']),'renders');
 });
 
-test('on a page the channels do not filter, the channel buttons are switched off and none is pressed',async()=>{
+test('the top bar has no channel buttons: the platform filter is each page\'s own control, and only on pages that read the loaded posts',async()=>{
  const {Shell}=await vite.ssrLoadModule('/components/content-workspace/shell.tsx');
  const {handoffData}=await vite.ssrLoadModule('/lib/content-workspace/fixtures.ts');
- const html=on=>renderToStaticMarkup(React.createElement(Shell,{section:'ideas',data:handoffData,platform:'Instagram',onPlatform(){},channelsOn:on,controls:null,fixture:false},null));
- const buttons=h=>[...h.matchAll(/<button class="cw-channel"[^>]*>/g)].map(m=>m[0]);
- assert.ok(buttons(html(false)).length>0);
- for(const b of buttons(html(false))){assert.match(b,/disabled/);assert.match(b,/aria-pressed="false"/);}
- assert.ok(buttons(html(true)).some(b=>/aria-pressed="true"/.test(b)),'on a filtered page the chosen channel is pressed');
- assert.ok(buttons(html(true)).every(b=>!/disabled/.test(b)));
+ const html=renderToStaticMarkup(React.createElement(Shell,{section:'ideas',data:handoffData,controls:null,fixture:false},null));
+ assert.doesNotMatch(html,/cw-channel|cw-sidebar/);
+ assert.match(html,/<header class="cw-nav">/);
+ const index=await readFile(new URL('../components/content-workspace/index.tsx',import.meta.url),'utf8');
+ assert.match(index,/\['overview','competitors','leaderboard','wins','decode','underperformers'\]\.includes\(section\)&&creator===null&&<PlatformControl/);
+ for(const off of ['ideas','hot','formats'])assert.ok(!['overview','competitors','leaderboard','wins','decode','underperformers'].includes(off));
 });

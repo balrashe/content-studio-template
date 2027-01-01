@@ -73,8 +73,7 @@ const HOT_WINDOW_HOURS=168;
  * What GET /api/agent/hot answers from, before hotView trims the fields. It does the owner route's reads (app/api/hot) and
  * ranking but only for what an agent is sent: the top `limit` stories, the competitor posts blowing up and the viral list.
  * The tab's own extras (Jev run health, YouTube quota and key state) are left unread because hotView drops them, and nothing
- * is serialised and parsed again on the way. Measured on the real data: the owner JSON was 894 KB with 535 of 818 stories never shown,
- * and live `studio hot --limit 10` hit Cloudflare error 1102 (CPU limit) where `--limit 5` did not; the limit was applied only by the client, so both asks cost the server the same work.
+ * is serialised and parsed again on the way, which keeps a small `limit` cheap on the Worker.
  */
 export async function readAgentHot(db:D1Database,now:Date,limit:number){
  const since=new Date(now.getTime()-HOT_WINDOW_HOURS*3600000).toISOString();

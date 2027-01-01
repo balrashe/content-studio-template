@@ -24,5 +24,7 @@ export function cachePolicy(req:Pick<Request,'url'|'method'>,res:Pick<Response,'
  const path=new URL(req.url).pathname,fine=req.method==='GET'&&(res.status===200||res.status===304);
  if(fine&&/^\/assets\/[^/]+-[\w-]{8}\.[a-z0-9]+$/.test(path))return 'private, max-age=31536000, immutable';
  if(fine&&path.startsWith('/api/')&&res.headers.get('etag')&&res.headers.get('cache-control')==='private, no-cache')return 'private, no-cache';
+ // The picture route sets its own lifetime (a picture for a week, a missing one for ten minutes); it is only honoured in that exact private form.
+ if(req.method==='GET'&&path==='/api/thumb'&&(res.status===200||res.status===404)){const own=res.headers.get('cache-control');if(own&&/^private, max-age=\d{1,8}$/.test(own))return own;}
  return 'private, no-store';
 }

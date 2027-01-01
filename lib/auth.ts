@@ -116,6 +116,9 @@ async function verify(req:Request,env:AuthEnv):Promise<Response|null>{
   const bearer=req.headers.get('authorization');
   if(bearer&&await tokenMatches(bearer,`Bearer ${env.INGEST_TOKEN}`))return null;
  }
+ // A script that sent a bearer token and got here has the wrong one, or the server has none: say which setting it is.
+ if(req.method==='POST'&&machinePaths.has(url.pathname)&&/^bearer\b/i.test(req.headers.get('authorization')??''))
+  return denied(401,env.INGEST_TOKEN?'INGEST_TOKEN does not match. Send the value of INGEST_TOKEN from .dev.vars (local) or the Worker secret (deployed).':'INGEST_TOKEN is blank on the server. Set it in .dev.vars (local) or as a Worker secret (deployed), then restart.');
  // Explicit development mode and a loopback host are both required. Production never trusts localhost alone.
  const local=env.APP_ENV==='development'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname);
  if(!local){

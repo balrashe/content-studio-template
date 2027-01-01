@@ -53,7 +53,7 @@ function DailyChartInteraction({points,mode}:{points:ChartPoint[];mode:string}){
   </button>)}{!points.length&&<span className="cw-daily-empty">No daily snapshots in this window.</span>}</div>
   <div className="cw-daily-axis" aria-hidden="true">{points.length>0&&[points[0],points[Math.floor((points.length-1)/2)],points[points.length-1]].map((p,i)=><span key={i}>{dateLabel(p.date)}</span>)}</div>
   <div id={`${id}-help`} className="cw-daily-readout" role="status" aria-live="polite" aria-atomic="true">
-   {point?<><div><span className="cw-daily-date">{dateLabel(point.date)}</span><strong>{point.kind==='reference-height'&&point.value!==null?'Reference height only':point.value===null?'Views unavailable':number(point.value)}</strong>{point.value!==null&&point.kind!=='reference-height'&&<span>{point.metric}</span>}</div><small>{point.detail}</small></>:<span>Hover, focus or tap a day to see its views. Use arrow keys to move; Escape or a second tap clears the selection.</span>}
+   {point?<><div><span className="cw-daily-date">{dateLabel(point.date)}</span><strong>{point.kind==='reference-height'&&point.value!==null?'Reference height only':point.value===null?'Views unavailable':number(point.value)}</strong>{point.value!==null&&point.kind!=='reference-height'&&<span>{point.metric}</span>}</div><small>{point.detail}</small></>:<span>Tap a day for its views. Arrow keys move; Escape clears.</span>}
   </div>
  </div>;
 }
