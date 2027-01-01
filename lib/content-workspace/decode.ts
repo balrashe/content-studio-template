@@ -3,8 +3,9 @@ import type {ContentPost} from './model';
 import {CREATIVE_FORMATS,NO_FORMAT_LABEL,creativeLabel} from '../creative-formats.ts';
 import {median} from '../metrics.ts';
 import {STUDIO_TZ} from '../window.ts';
-import type {DeepView} from '../jev-deep.ts';
+import {screenOf,type DeepView} from '../jev-deep.ts';
 import type {Owner} from '../niche-feedback.ts';
+import {TOPIC_LABELS,WIDE_TOPICS,type WideTopic,type WideView} from '../jev-wide.ts';
 
 /**
  * The decode: every competitor video grouped by the formula it copies, ranked by median views.
@@ -224,7 +225,7 @@ export function windowNotice(f:WindowFacts):WindowNotice|null{
    if(f.source==='outside')return {tone:'empty',title,lines:lines('Outside videos come from the Instagram keyword sweep, the Format radar, the Hot now YouTube search (100k+ views) and the TikTok hashtag search. None has stored a video in this window.',f.newest?`The newest outside video was posted ${zoneTime(f.newest)} studio time.`:null)};
    return {tone:'empty',title,lines:lines(
     f.newest?`The newest ${who} video collected was posted ${zoneTime(f.newest)} studio time.`:null,
-    f.days===1&&!f.onlyNew?'Competitor profiles are scraped once a day at 8:20 studio time, so a video posted today usually arrives in tomorrow\'s scrape. Pick 7 days to see the latest ranking.':null)};
+    f.days===1&&!f.onlyNew?'Competitor profiles are scraped on your Apify schedule, usually once a day, so a video posted today usually arrives in the next scrape. Pick 7 days to see the latest ranking.':null)};
   }
   return {tone:'empty',title:`${f.inWindow} ${who} ${f.inWindow===1?'video':'videos'} ${span}, none with a view count yet`,lines:lines('A video without a view count cannot be ranked by views. Its count usually arrives with the next scrape.')};
  }
@@ -254,7 +255,9 @@ export type OutsideVideo={id:string;source:'youtube'|'tiktok'|'instagram';platfo
  label:{creative:string;creative_confidence:number;niche_fit:number;comment_gate:number}|null;
  /** The deep decode (lib/jev-deep.ts): the screen and the remake judgments, when asked about exactly this text. Null or absent: not asked yet. */
  deep?:DeepView|null;
- /** Your own word on this video or its creator (lib/niche-feedback.ts), when the owner gave one. It beats Jev's niche answer. */
+ /** Jev's wide answers (lib/jev-wide.ts): topic and remake fit, when asked about exactly this text. Null or absent: not asked yet, which "Any topic" shows as unlabelled, never as a guess. */
+ wide?:WideView|null;
+ /** The owner's own word on this video or its creator (lib/niche-feedback.ts), when he gave one. It beats Jev's niche answer. */
  owner_niche?:Owner|null;
  /** The caption's language code (lib/formats-instagram.ts captionLanguage); null: too short or unclear to judge. Absent on a server older than this one. */
  language?:string|null;
@@ -281,20 +284,45 @@ export function freeSkip(v:Pick<OutsideVideo,'language'|'duration'|'music'>):Fre
  * Where a video stands on the screen: Jev's verdict with your word already applied on the server, or, for a video the
  * owner said is not your niche that Jev was never asked about, dropped. Null: not asked yet.
  */
-export const screenVerdict=(v:Pick<OutsideVideo,'deep'|'owner_niche'>)=>v.deep?.screen.verdict??(v.owner_niche?.verdict==='out'?'dropped' as const:null);
+export type DecodeTopic='niche'|'any';
+export const TOPIC_NAMES:Record<DecodeTopic,string>={niche:'My niche',any:'Any topic'};
+export const DEFAULT_TOPIC:DecodeTopic='niche';
+/**
+ * A deep label as the topic mode reads it, or null when it cannot be read without a guess. In "any" the niche answer is set to
+ * a pass and screenOf judges the other three from the stored probabilities, so a video Jev dropped only for not being about
+ * AI is kept while a non-English, nobody-talking or skit drop still stands. The owner's "not my niche" still leaves a video
+ * out, since it is his own word, and his "in my niche" changes nothing here. A label whose English, talking or skit answer is
+ * not a number returns null: it is left out and counted, never assumed to pass.
+ */
+export function topicDeep(deep:DeepView,topic:DecodeTopic):DeepView|null{
+ // Anything but "any" is the niche screen, so `list.filter(outsideKept)` (which passes an index second) keeps reading as it always did.
+ if(topic!=='any'||deep.screen.owner?.verdict==='out')return deep;
+ const ok=[deep.english,deep.talking_head,deep.skit].every(x=>typeof x==='number'&&Number.isFinite(x));
+ if(!ok)return null;
+ return {...deep,screen:{...screenOf({english:deep.english,talking_head:deep.talking_head,skit:deep.skit,ai_tech:1}),...(deep.screen.owner?{owner:deep.screen.owner}:{})}};
+}
+/**
+ * Where a video stands on the screen: Jev's verdict with the owner's word already applied on the server, or, for a video the
+ * owner said is not his niche that Jev was never asked about, dropped. Null: not asked yet (or, in "any", not readable).
+ */
+export const screenVerdict=(v:Pick<OutsideVideo,'deep'|'owner_niche'>,topic:DecodeTopic='niche')=>v.deep?(topicDeep(v.deep,topic)?.screen.verdict??null):(v.owner_niche?.verdict==='out'?'dropped' as const:null);
 /** What the Outside picture and its rankings are built from: passed the free checks and kept by the screen. */
-export const outsideKept=(v:OutsideVideo)=>freeSkip(v)===null&&screenVerdict(v)==='kept';
+export const outsideKept=(v:OutsideVideo,topic:DecodeTopic='niche')=>freeSkip(v)===null&&screenVerdict(v,topic)==='kept';
 export type OutsideCounts={kept:number;unsure:number;dropped:number;unchecked:number;language:number;short:number;music:number;
- /** Left out because the owner said their creator or the video is not your niche. Counted apart from Jev's own drops. */
- owner_out:number};
+ /** Left out because the owner said their creator or the video is not his niche. Counted apart from Jev's own drops. */
+ owner_out:number;
+ /** "any" mode only: videos whose stored answers cannot be read, left out and counted, never guessed. Absent in "niche" mode. */
+ unreadable?:number};
 /** Each video counted once, by the first reason it is not in the picture: a free check, then Jev's screen. */
-export function outsideCounts(videos:OutsideVideo[]):OutsideCounts{
+export function outsideCounts(videos:OutsideVideo[],topic:DecodeTopic='niche'):OutsideCounts{
  const c:OutsideCounts={kept:0,unsure:0,dropped:0,unchecked:0,language:0,short:0,music:0,owner_out:0};
+ if(topic==='any')c.unreadable=0;
  for(const v of videos){
   const skip=freeSkip(v);
   if(skip){c[skip]++;continue;}
   if(v.owner_niche?.verdict==='out'){c.owner_out++;continue;}
-  const verdict=screenVerdict(v);
+  if(topic==='any'&&v.deep&&!topicDeep(v.deep,topic)){c.unreadable!++;continue;}
+  const verdict=screenVerdict(v,topic);
   if(verdict==='kept')c.kept++;else if(verdict==='unsure')c.unsure++;else if(verdict==='dropped')c.dropped++;else c.unchecked++;
  }
  return c;
@@ -306,7 +334,21 @@ export function adaptOutside(v:OutsideVideo):ContentPost{
   views:v.views,likes:v.likes,comments:v.comments,saves:null,sponsored:false,missingReason:'Outside the watchlist: no creator baseline, so no lift.',url:v.url,thumbnail:v.thumbnail,
   baseline:null,multiple:null,ageHours:0,bucket:'no-baseline',caption:v.text||null,transcript:[],transcriptSource:null,beats:[],why:null,themes:[],cta:null,duration:null,reviewed:null,gain:null,
   nicheFit:v.label?.niche_fit??null,labelled:!!v.label,creative:v.label?.creative??null,creativeConfidence:v.label?.creative_confidence??null,commentGate:v.label?.comment_gate??null,
-  firstSeenAt:v.first_seen_at,outside:{source:v.source,foundBy:v.found_by},deep:v.deep??null,nicheOwner:v.owner_niche??null};
+  firstSeenAt:v.first_seen_at,outside:{source:v.source,foundBy:v.found_by},deep:v.deep??null,wide:v.wide??null,nicheOwner:v.owner_niche??null};
+}
+
+/* ---------------------------------------------------------------- topics (any-topic view) */
+
+/** A topic filter key: one of Jev's topics, or `none` for a video with no topic label (not asked yet, or Jev was not sure). */
+export type TopicKey=WideTopic|'none';
+export const NO_TOPIC_LABEL='Unlabelled';
+export const topicName=(k:TopicKey)=>k==='none'?NO_TOPIC_LABEL:TOPIC_LABELS[k];
+export const topicKeyOf=(v:{wide?:WideView|null}):TopicKey=>v.wide?.topic??'none';
+/** The filter pills: each topic that has a video, in the list's fixed order, then the unlabelled ones. A zero count is not a pill. */
+export function topicCounts(videos:{wide?:WideView|null}[]):{key:TopicKey;label:string;count:number}[]{
+ const n=new Map<TopicKey,number>();
+ for(const v of videos){const k=topicKeyOf(v);n.set(k,(n.get(k)??0)+1);}
+ return ([...WIDE_TOPICS,'none'] as TopicKey[]).filter(k=>n.get(k)).map(k=>({key:k,label:topicName(k),count:n.get(k)!}));
 }
 
 /**
@@ -322,9 +364,12 @@ export const withoutWatchlist=<T extends {platform:string;creator:string}>(video
 /**
  * One plain sentence on what the Outside picture rests on and what it leaves out, each count only when it is not zero.
  * `span` is the window in words. Nothing is guessed: a video whose language, length or audio was never stored is not counted as skipped.
+ * In "any" the sentence says the topic was not checked, and counts the videos whose stored answers could not be read.
  */
-export function leftOutLine(c:OutsideCounts,span:string):string{
+export function leftOutLine(c:OutsideCounts,span:string,topic:DecodeTopic='niche'):string{
  const out=[c.dropped&&`${c.dropped} dropped by Jev's screen`,c.language&&`${c.language} with a caption not in English`,c.short&&`${c.short} under ${MIN_OUTSIDE_SECONDS} seconds`,
-  c.music&&`${c.music} on a licensed music track`,c.owner_out&&`${c.owner_out} you said not your niche`,c.unsure&&`${c.unsure} Jev was not sure about (in the shortlist, not ranked)`,c.unchecked&&`${c.unchecked} not checked yet`].filter(Boolean);
- return `Outside videos ${span}: ${c.kept} kept by Jev and ranked below.${out.length?` Left out: ${out.join(', ')}.`:''}`;
+  c.music&&`${c.music} on a licensed music track`,c.owner_out&&`${c.owner_out} you said not your niche`,c.unsure&&`${c.unsure} Jev was not sure about (in the shortlist, not ranked)`,c.unchecked&&`${c.unchecked} not checked yet`,
+  topic==='any'&&c.unreadable&&`${c.unreadable} whose stored answers could not be read`].filter(Boolean);
+ const tail=out.length?` Left out: ${out.join(', ')}.`:'';
+ return topic==='any'?`Outside videos ${span}, any topic: ${c.kept} kept by every check except the topic and ranked below.${tail}`:`Outside videos ${span}: ${c.kept} kept by Jev and ranked below.${tail}`;
 }

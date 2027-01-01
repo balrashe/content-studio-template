@@ -4,10 +4,8 @@
  * Design decision: Decode should see past the watchlist without deep per-account scrapes. Jev cannot fetch
  * anything (it only judges text and images it is handed), so the raw list is still bought from Apify, but only the
  * cheapest list there is: `apify/instagram-hashtag-scraper` in keyword mode, reels only, no add-on. Each row already
- * carries the caption, views, likes, length, date, cover link and the paid-partnership flag. Measured 
- * (a measured run): two keywords x 50 returned 100 rows at $0.0023 a row. Keyword search returns hits of any
- * age: 4 were error rows and only 24 of the other 96 were under 30 days old (40 under 60, 59 under 90), so the free
- * filter below drops most of what is paid for. Jev then does the judging for fractions of a cent (lib/jev-deep.ts:
+ * carries the caption, views, likes, length, date, cover link and the paid-partnership flag. Keyword search returns
+ * hits of any age, so the free filter below drops much of what is paid for. Jev then does the judging for fractions of a cent (lib/jev-deep.ts:
  * about 2,300 input tokens a reel, $0.0001).
  *
  * PAID, so every run is fenced the way the other paid cron steps are:
@@ -33,6 +31,7 @@ import {claimJob} from './daily-jobs.ts';
 import {dayKey} from './performance.ts';
 import {zoneHour} from './window.ts';
 import {intIn,numIn,rec} from './config-read.ts';
+import {chooseTerms,readRotation,termList,wideSwitchedOn,writeRotation,type RotationRecord,type Term} from './wide-rotation.ts';
 
 type Env=Record<string,string|undefined>;
 export const FINDER_ACTOR=actors.Instagram;
@@ -41,9 +40,30 @@ export const FINDER_SCOPE='decode_finder';
 
 /* ---------------------------------------------------------------- config */
 
-/** Ceilings the config file cannot raise: 8 keywords x 30 reels at most every 3 days is what the owner approved, inside $7 a month. */
-export const HARD_KEYWORDS=8,HARD_REELS_PER_KEYWORD=30,MIN_EVERY_DAYS=3,HARD_MONTHLY_USD=7;
-export type FinderConfig={enabled:boolean;keywords:string[];reels_per_keyword:number;every_days:number;hour:number;max_age_days:number;
+/**
+ * Ceilings the config file cannot raise, so a config edit cannot run up the bill.
+ * HARD_KEYWORDS is the most terms ONE sweep may search (the config's `terms_per_sweep` is clamped to it). The lists themselves may be
+ * longer (up to MAX_LIST_TERMS each): a sweep takes its terms from them by rotation (lib/wide-rotation.ts), so a longer list changes
+ * which terms a sweep searches, never how many, and so never what it costs.
+ */
+export const HARD_KEYWORDS=8,HARD_REELS_PER_KEYWORD=30,MIN_EVERY_DAYS=3,HARD_MONTHLY_USD=7,MAX_LIST_TERMS=40;
+export type FinderConfig={enabled:boolean;
+ /** The niche group: AI, tech and security searches. */
+ keywords:string[];
+ /** The wide group: topic-neutral and adjacent-topic searches (lib/wide-rotation.ts). Searched only while WIDE_DISCOVERY_ENABLED is "1". */
+ wide_keywords:string[];
+ /** Terms one sweep searches, drawn from both groups by rotation. At most HARD_KEYWORDS, so a sweep costs what it always did. */
+ terms_per_sweep:number;
+ /** Share of a sweep's terms taken from the wide group, 0 to 1 (0.5: half and half). */
+ wide_share:number;
+ /**
+  * How the actor is asked. "hashtag" (the default since earlier): each term is searched as a hashtag, spaces removed ("ai tools" is #aitools),
+  * and the actor lists the RECENT reels under it. "keyword": the
+  * actor's keyword search, which returns hits of any age. The input has no date or
+  * sort field (checked on the actor's public input schema), so the mode is the only lever for freshness. Same rows asked for, same price.
+  */
+ search_mode:'hashtag'|'keyword';
+ reels_per_keyword:number;every_days:number;hour:number;max_age_days:number;
  /** Send each reel's cover to Jev with the screen questions while its link is fresh. TypeSafe marks images experimental. */
  jev_cover_image:boolean;price_per_result_usd:number;budget:{monthly_usd:number}};
 
@@ -51,14 +71,23 @@ export type FinderConfig={enabled:boolean;keywords:string[];reels_per_keyword:nu
 export function readFinderConfig(raw:unknown):FinderConfig{
  const r=rec(raw),b=rec(r.budget);
  // The actor takes letters, digits and spaces in keyword mode; anything else is dropped rather than sent.
- const keywords=[...new Set((Array.isArray(r.keywords)?r.keywords:[]).filter((k):k is string=>typeof k==='string').map(k=>k.trim().replace(/\s+/g,' ').toLowerCase()).filter(k=>/^[\p{L}\p{N} ]{2,60}$/u.test(k)))].slice(0,HARD_KEYWORDS);
- return {enabled:r.enabled===true&&keywords.length>0,keywords,
+ const clean=(k:string)=>k.trim().replace(/\s+/g,' ').toLowerCase(),ok=(k:string)=>/^[\p{L}\p{N} ]{2,60}$/u.test(k);
+ const keywords=termList(r.keywords,ok,MAX_LIST_TERMS,clean),wide_keywords=termList(r.wide_keywords,ok,MAX_LIST_TERMS,clean).filter(k=>!keywords.includes(k));
+ return {enabled:r.enabled===true&&keywords.length+wide_keywords.length>0,keywords,wide_keywords,
+  terms_per_sweep:intIn(r.terms_per_sweep,HARD_KEYWORDS,1,HARD_KEYWORDS),wide_share:numIn(r.wide_share,0.5,0,1),search_mode:r.search_mode==='keyword'?'keyword':'hashtag',
   reels_per_keyword:intIn(r.reels_per_keyword,HARD_REELS_PER_KEYWORD,1,HARD_REELS_PER_KEYWORD),
-  every_days:intIn(r.every_days,MIN_EVERY_DAYS,MIN_EVERY_DAYS,365),hour:intIn(r.hour,12,0,23),max_age_days:intIn(r.max_age_days,60,1,90),
+  every_days:intIn(r.every_days,MIN_EVERY_DAYS,MIN_EVERY_DAYS,365),hour:intIn(r.hour,12,0,23),max_age_days:intIn(r.max_age_days,30,1,90),
   jev_cover_image:r.jev_cover_image!==false,price_per_result_usd:numIn(r.price_per_result_usd,0.0023,0.0005,0.05),
   budget:{monthly_usd:numIn(b.monthly_usd,6,0,HARD_MONTHLY_USD)}};
 }
+/** The hashtag a term is searched as in hashtag mode: the term with its spaces removed. */
+export const tagOf=(term:string)=>term.replace(/\s+/g,'');
+/** What the actor is sent for a term, and what a row's echo must equal to be matched back to it. */
+export const searchTermOf=(c:Pick<FinderConfig,'search_mode'>,term:string)=>c.search_mode==='hashtag'?tagOf(term):term;
 export const finderConfig=readFinderConfig(rec(outsideJson).instagram_keywords);
+
+/** The actor's input for one run: reels only, nothing else, so no add-on of this actor is switched on. Hashtag mode leaves `keywordSearch` out (the actor's default is a hashtag search). */
+export const finderInput=(c:Pick<FinderConfig,'search_mode'|'reels_per_keyword'>,terms:string[])=>({hashtags:terms.map(t=>searchTermOf(c,t)),...(c.search_mode==='keyword'?{keywordSearch:true}:{}),resultsType:'reels',resultsLimit:c.reels_per_keyword});
 
 /** The deploy-time switch, off unless it is exactly "1", like DECODE_TIKTOK_ENABLED and FORMATS_INSTAGRAM_ENABLED. */
 export const finderSwitchedOn=(env:Env)=>env.DECODE_FINDER_ENABLED==='1';
@@ -74,18 +103,20 @@ export const finderRunCost=(c:FinderConfig,keywords:number)=>keywords>0?upToMill
  * The keywords split into actor runs that each fit the per-run ceiling (lib/apify-budget.ts runMaxUsd), so the guard
  * is never asked to wave a larger run through. Empty when even one keyword does not fit.
  */
-export function planFinderRuns(c:FinderConfig,runMax:number):string[][]{
+export function planFinderRuns(c:FinderConfig,runMax:number,terms:string[]=c.keywords.slice(0,c.terms_per_sweep)):string[][]{
  const one=finderRunCost(c,1);
  const per=one>0?Math.floor((runMax+1e-9)/one):0;
  if(per<1)return [];
  const out:string[][]=[];
- for(let i=0;i<c.keywords.length;i+=per)out.push(c.keywords.slice(i,i+per));
+ for(let i=0;i<terms.length;i+=per)out.push(terms.slice(i,i+per));
  return out;
 }
+/** How many terms one sweep searches at most: `terms_per_sweep`, and never more terms than the two groups hold. The same whether wide is on or off, so the quote does not move. */
+export const sweepTermCount=(c:FinderConfig)=>Math.min(c.terms_per_sweep,c.keywords.length+c.wide_keywords.length);
 export type FinderEstimate={keywords:number;reels:number;runs:number;total_usd:number;sweeps_per_month:number;month_usd:number;monthly_cap_usd:number};
 /** What one sweep costs at worst, and a 31-day month of scheduled sweeps before the monthly cap stops them. Arithmetic only. */
 export function finderEstimate(c:FinderConfig,runMax:number):FinderEstimate{
- const runs=planFinderRuns(c,runMax),total=Math.round(runs.reduce((s,k)=>s+finderRunCost(c,k.length),0)*1000)/1000,sweeps=Math.ceil(31/c.every_days);
+ const runs=planFinderRuns(c,runMax,Array.from({length:sweepTermCount(c)},(_,i)=>String(i))),total=Math.round(runs.reduce((s,k)=>s+finderRunCost(c,k.length),0)*1000)/1000,sweeps=Math.ceil(31/c.every_days);
  return {keywords:runs.flat().length,reels:runs.flat().length*c.reels_per_keyword,runs:runs.length,total_usd:total,sweeps_per_month:sweeps,month_usd:Math.round(Math.min(c.budget.monthly_usd,total*sweeps)*1000)/1000,monthly_cap_usd:c.budget.monthly_usd};
 }
 /** The price the owner confirmed against the price a sweep costs now, to the tenth of a cent both are quoted in. */
@@ -160,9 +191,15 @@ export async function restoreCreator(db:D1Database,platform:string,handle:string
 /* ---------------------------------------------------------------- the sweep */
 
 export type FinderRun={status:'succeeded'|'partial'|'failed'|'skipped'|'refused'|'not_due';reason:string|null;at:string;keywords:string[];
+ /** How the actor was asked (see FinderConfig.search_mode); absent on a row written before earlier, which was a keyword search. */
+ search_mode?:'hashtag'|'keyword';
+ /** Of the reels stored or refreshed, how many were posted in the last 14 days: the figure that shows whether a sweep bought new reels. Absent when none was read. */
+ fresh_14d?:number;
  /** Reels asked for, rows returned, what the free filter dropped, and what the dedupe dropped after it. */
  requested:number;returned:number;dropped:FinderDrops|null;deduped:DedupeCounts|null;removed_creators:number;stored:number;refreshed:number;
- run_ids:string[];reserved_usd:number;usage_usd:number|null;errors:string[]};
+ run_ids:string[];reserved_usd:number;usage_usd:number|null;errors:string[];
+ /** The terms of `keywords` that came from the wide group, so each sweep's record says which terms it used and from where. Absent: none, or a row written before earlier. */
+ wide_keywords?:string[]};
 export type ActorRunner=typeof runSearchActor;
 type Known={ids:Set<string>;urls:Set<string>};
 const usd=(n:number)=>'$'+n.toFixed(2);
@@ -186,7 +223,12 @@ export async function runFinder(db:D1Database,env:Env,options:{now?:Date;cfg?:Fi
  if(!token)return {...base,reason:'Missing APIFY_TOKEN, so the Instagram keyword sweep cannot start.'};
  if(!owner&&!cronMayBuy(env))return {...base,reason:'The Instagram keyword sweep was not bought: '+CRON_NOT_DEPLOYED};
  if(!owner&&isPaidFrozen(env,now))return {...base,status:'refused',reason:`Apify paid runs are frozen until ${freezeUntilOf(env)}.`};
- const runs=planFinderRuns(c,runMaxUsd(env));
+ // Which terms this sweep searches: the niche list as before while wide discovery is off, otherwise the next slots of the niche/wide
+ // stream. Reading the cursor is free; it moves only once the sweep is funded below.
+ const wideOn=wideSwitchedOn(env);
+ const before:RotationRecord|null=wideOn?await readRotation(db,'finder'):null;
+ const rot=chooseTerms({on:wideOn,niche:c.keywords,wide:c.wide_keywords,take:c.terms_per_sweep,share:c.wide_share,cursor:before?.next??null,fallbackSlot:Math.floor(dayIndexOf(now)/c.every_days)*c.terms_per_sweep});
+ const runs=planFinderRuns(c,runMaxUsd(env),rot.terms.map(t=>t.term));
  if(!runs.length)return {...base,status:'refused',reason:`One keyword costs up to ${usd(finderRunCost(c,1))}, more than the per-run ceiling of ${usd(runMaxUsd(env))}. Nothing was searched or charged.`};
  if(!owner&&!await claimJob(db,{id:finderJob(now),status:'running',startedAt:at}))return {...base,status:'not_due',reason:'Already ran today.'};
  const close=async(r:FinderRun)=>{if(!owner)try{await db.prepare('UPDATE daily_jobs SET status=?,finished_at=?,detail=? WHERE id=?').bind(r.status==='succeeded'||r.status==='partial'?'succeeded':'failed',new Date().toISOString(),JSON.stringify(r),finderJob(now)).run();}catch{/* the claim already stops a second run today */}return r;};
@@ -195,7 +237,7 @@ export async function runFinder(db:D1Database,env:Env,options:{now?:Date;cfg?:Fi
  let known:Known,watch:Set<string>,removed:Set<string>;
  try{[known,watch,removed]=await Promise.all([options.known(),options.watchlist?.()??Promise.resolve(new Set<string>()),readRemoved(db)]);}
  catch(e){return close({...base,status:'failed',reason:'Could not read the collected posts to compare against, so nothing was searched or charged: '+(e instanceof Error?e.message:'read failed').slice(0,200)});}
- const out={...base,keywords:runs.flat(),requested:runs.flat().length*c.reels_per_keyword};
+ const out={...base,keywords:runs.flat(),search_mode:c.search_mode,requested:runs.flat().length*c.reels_per_keyword};
  const plain=(e:unknown)=>(e instanceof Error?e.message:'The Instagram keyword search failed').replaceAll(token,'[redacted]').slice(0,300);
  // Reserve run by run, in order; the first refusal stops the buying, and what was reserved before it still runs.
  const funded:{keywords:string[];cost:number}[]=[];
@@ -206,12 +248,16 @@ export async function runFinder(db:D1Database,env:Env,options:{now?:Date;cfg?:Fi
   funded.push({keywords,cost});out.reserved_usd=Math.round((out.reserved_usd+cost)*1000)/1000;
  }
  if(!funded.length)return close({...out,status:'refused',reason:out.errors[0]??'The sweep was refused.'});
+ // Money is committed: the next sweep takes the next slots, and this one's terms are on record.
+ const searched=new Set(funded.flatMap(f=>f.keywords));
+ out.wide_keywords=rot.terms.filter((t:Term)=>t.group==='wide'&&searched.has(t.term)).map(t=>t.term);
+ if(wideOn)await writeRotation(db,'finder',{...rot,terms:rot.terms.filter(t=>searched.has(t.term))},at,before);
  const runActor=options.runActor??runSearchActor;
  // Reels only and keyword mode, nothing else: no add-on of this actor is switched on. The runs go side by side so three
  // actor starts fit one cron tick.
  const results=await Promise.all(funded.map(async f=>{
   try{
-   const {rows,run}=await runActor(FINDER_ACTOR,{hashtags:f.keywords,keywordSearch:true,resultsType:'reels',resultsLimit:c.reels_per_keyword},token,
+   const {rows,run}=await runActor(FINDER_ACTOR,finderInput(c,f.keywords),token,
     {maxChargeUsd:f.cost,items:f.keywords.length*c.reels_per_keyword,signal:options.signal,waits:1,timeoutMs:100000},async started=>{out.run_ids.push(started.id);});
    return {f,rows:rows.slice(0,f.keywords.length*c.reels_per_keyword),run,error:null as string|null};
   }catch(e){return {f,rows:[] as unknown[],run:null,error:plain(e)};}
@@ -225,7 +271,8 @@ export async function runFinder(db:D1Database,env:Env,options:{now?:Date;cfg?:Fi
  out.returned=rows.length;
  if(!rows.length&&out.errors.length)return close({...out,status:'failed',reason:out.errors[0]});
  const read=filterFinderRows(rows,now,c.max_age_days);out.dropped=read.dropped;
- const posts=read.reels.map(({reel,row})=>{const echo=termEchoOf('Instagram',row);return reelToDiscovered(reel,row,c.keywords.find(k=>k===echo)??out.keywords.join(', '),at,runOf.get(row)??null);});
+ out.fresh_14d=read.reels.filter(({reel})=>now.getTime()-Date.parse(reel.published_at)<=14*86400000).length;
+ const posts=read.reels.map(({reel,row})=>{const echo=termEchoOf('Instagram',row);return reelToDiscovered(reel,row,out.keywords.find(k=>searchTermOf(c,k)===echo)??out.keywords.join(', '),at,runOf.get(row)??null);});
  const allowed=posts.filter(p=>!removed.has(creatorKey(p.platform,p.handle)));out.removed_creators=posts.length-allowed.length;
  try{
   const seen=(await db.prepare('SELECT id FROM discovered_posts').all<{id:string}>()).results??[];

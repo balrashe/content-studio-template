@@ -2,14 +2,25 @@
 
 Stdlib only, Python 3.9+. Same API, headers, env vars, errors, parameters and defaults as `mcp/` (see `docs/MCP.md`). You need three credentials and the address of your Worker (`STUDIO_URL`).
 
-```bash
-export STUDIO_ENV_FILE=~/.config/content-studio.env   # KEY=VALUE lines: STUDIO_URL, CF_AGENT_CLIENT_ID, CF_AGENT_CLIENT_SECRET, AGENT_API_KEY
-cd sdk/python && python3 -m content_studio doctor      # names only, no secrets printed
-python3 -m content_studio record --limit 3 --fields id,hook,url
-python3 -c "from content_studio import ContentStudio; print(ContentStudio().brief(limit=3, fields='id,hook'))"
+Put `STUDIO_URL`, `CF_AGENT_CLIENT_ID`, `CF_AGENT_CLIENT_SECRET` and `AGENT_API_KEY` in a file of `KEY=VALUE` lines outside the repo, and point at it. Windows PowerShell:
+
+```powershell
+$env:STUDIO_ENV_FILE="$HOME\content-studio.env"
+cd sdk/python
+python -m content_studio doctor      # names only, no secrets printed
+python -m content_studio record --limit 3 --fields id,hook,url
+python -c "from content_studio import ContentStudio; print(ContentStudio().brief(limit=3, fields='id,hook'))"
 ```
 
-After `pip install -e sdk/python` (or `pip install ./sdk/python`) the CLI is also `studio-py` (named so it does not shadow the Node `studio`). Commands match the Node CLI: `record`, `audit`, `decode`, `hot`, `own`, `competitors`, `queue`, `queue add <post_id> [status]`, `doctor`. `python3 -m content_studio --help` lists every option with its allowed values and defaults. Offline tests: `python3 -I -m unittest discover -s sdk/python/tests`.
+Mac or Linux:
+
+```bash
+export STUDIO_ENV_FILE=~/content-studio.env
+cd sdk/python
+python3 -m content_studio doctor
+```
+
+After `pip install -e sdk/python` (or `pip install ./sdk/python`) the CLI is also `studio-py` (named so it does not shadow the Node `studio`). Commands match the Node CLI: `record`, `audit`, `decode`, `hot`, `own`, `competitors`, `queue`, `queue add <post_id> [status]`, `doctor`. `python -m content_studio --help` lists every option with its allowed values and defaults. Offline tests, from the repo root: `python -I -m unittest discover -s sdk/python/tests` (`python3` on Mac or Linux).
 
 ## Parameters and defaults
 

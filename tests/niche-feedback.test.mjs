@@ -363,7 +363,7 @@ test('The store: a second click changes the answer, undo removes it, the first J
 });
 
 test('Only the owner action writes verdicts: nothing in lib, app or the agent tools touches the table anywhere else', () => {
- const files = dir => readdirSync(new URL('../' + dir, import.meta.url), {recursive: true}).filter(f => /\.(ts|tsx|json)$/.test(f)).map(f => dir + '/' + f);
+ const files = dir => readdirSync(new URL('../' + dir, import.meta.url), {recursive: true}).filter(f => /\.(ts|tsx|json)$/.test(f)).map(f => dir + '/' + f.replaceAll('\\', '/'));
  const writers = [];
  for (const f of [...files('lib'), ...files('app'), ...files('worker'), ...files('mcp/src')]) {
   const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8');

@@ -37,7 +37,9 @@ export type ContentPost={
  outside?:{source:'youtube'|'tiktok'|'instagram';foundBy:string}|null;
  /** Jev's deep decode of this video (lib/jev-deep.ts), on the Decode page only. Null or absent: not asked yet. */
  deep?:import('../jev-deep.ts').DeepView|null;
- /** Your own word on this video or its creator, when the owner gave one: it beats Jev's niche answer (lib/niche-feedback.ts). */
+ /** Jev's wide answers about an outside video (lib/jev-wide.ts): its topic and how well its format could be remade for the owner. Null or absent: not asked yet. */
+ wide?:import('../jev-wide.ts').WideView|null;
+ /** The owner's own word on this video or its creator, when he gave one: it beats Jev's niche answer (lib/niche-feedback.ts). */
  nicheOwner?:import('../niche-feedback.ts').Owner|null;
  /** The stored editorial fields as saved, for the drawer's review form; `version` is what PATCH /api/posts/:id checks. */
  review?:{version:number;hook:string|null;format:string;ctaType:string|null;ctaKeyword:string|null;themeTags:string[];theme:string|null;beats:string[];why:string|null;onScreen:string|null};

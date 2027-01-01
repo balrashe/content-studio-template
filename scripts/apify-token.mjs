@@ -7,12 +7,12 @@
 // username and an 8-character fingerprint, so you can tell which key is live.
 //
 //   npm run apify:token            (key on the clipboard)
-//   APIFY_NEW_TOKEN=... npm run apify:token
+// The key can also come from the APIFY_NEW_TOKEN environment variable.
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {execSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 
-const raw = process.env.APIFY_NEW_TOKEN || execSync('pbpaste', {encoding: 'utf8'});
+const raw = process.env.APIFY_NEW_TOKEN || execSync(process.platform === 'win32' ? 'powershell -NoProfile -Command Get-Clipboard' : process.platform === 'darwin' ? 'pbpaste' : 'xclip -selection clipboard -o', {encoding: 'utf8'});
 const token = raw.trim().replace(/^["']|["']$/g, '');
 if (!/^apify_api_[A-Za-z0-9]{20,}$/.test(token)) {
   console.error('The clipboard does not hold an Apify key (it should start with apify_api_). Copy it from https://console.apify.com/settings/integrations and run this again.');
@@ -34,6 +34,6 @@ for (const file of ['.env.local', '.dev.vars']) {
 }
 
 // Streamed over stdin so the key never appears in a process list or a shell history.
-const put = spawnSync('npx', ['wrangler', 'secret', 'put', 'APIFY_TOKEN'], {input: token, stdio: ['pipe', 'inherit', 'inherit']});
+const put = spawnSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'secret', 'put', 'APIFY_TOKEN'], {input: token, stdio: ['pipe', 'inherit', 'inherit']});
 if (put.status !== 0) {console.error('The Worker secret was NOT updated. Local files are. Run: npx wrangler login, then this again.'); process.exit(1);}
 console.log('Worker secret APIFY_TOKEN updated. Sync and transcript purchases work again; reload the dashboard.');

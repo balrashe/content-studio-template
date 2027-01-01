@@ -41,7 +41,8 @@ test('no environment variable name or "handoff" reaches the screen, except the o
 });
 
 test('Jev is introduced as the AI labeller where a page first names it',()=>{
- assert.match(sources['shell.tsx'],/sorted by Jev, the AI labeller,/);assert.match(sources['shell.tsx'],/Jev, the AI labeller, labels each video/);
+ // The shell header copy map was deleted in the UI revamp; Decode's Info now introduces Jev, and Hot now's Info and the status line follow.
+ assert.match(sources['decode.tsx'],/Jev, the AI labeller, and tapping a format/);
  assert.match(sources['hot.tsx'],/Jev, the AI labeller, judges these stories/);assert.match(sources['panels.tsx'],/AI labels \(Jev\)/);
 });
 

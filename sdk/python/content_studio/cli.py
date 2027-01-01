@@ -3,7 +3,7 @@ defaults all come from the shared tool table (tools.json)."""
 import argparse
 import sys
 
-from .client import AgentError, ContentStudio, DEFAULT_URL, REQUIRED_ENV
+from .client import AgentError, ContentStudio, REQUIRED_ENV
 from .format import dumps
 from .tools import BY_NAME, QUEUE_STATUSES, TABLE, flag_hint, flag_name
 
@@ -34,7 +34,7 @@ Options
   --env-file PATH   Load KEY=VALUE credentials from a file (or set STUDIO_ENV_FILE)
   --help            Show this help
 
-Env: %s; STUDIO_URL optional (default %s).
+Env (all required): %s. STUDIO_URL is the address of your own deployed Worker; there is no default.
 """ % (
     "\n".join(
         ("  %-12s%-32s%s%s" % (t["cli"]["command"], t["cli"]["summary"], " ".join("[%s]" % flag_hint(k, s) for k, s in t["params"].items()), "  (defaults: %s)" % _defaults(t) if _defaults(t) else "")).rstrip()
@@ -44,7 +44,6 @@ Env: %s; STUDIO_URL optional (default %s).
     ", ".join(QUEUE_STATUSES),
     ADD["params"]["status"]["default"],
     ", ".join(REQUIRED_ENV),
-    DEFAULT_URL,
 )
 
 TABLE_OPTIONS = sorted({k for t in READS for k in t["params"]})

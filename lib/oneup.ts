@@ -25,7 +25,7 @@ export const ONEUP_BASE='https://analyze.oneupapp.io';
 export const ONEUP_SOURCE='oneup';
 /** YouTube Analytics lags 1-3 days: a short this young reads 0 views in OneUp while it has thousands. */
 export const YOUTUBE_LAG_MS=72*3600000;
-export const FACEBOOK_PLAYS_NOTE='Facebook views are Meta reel plays from OneUp, about 2.2x the scraped count used before this change, so earlier Facebook snapshots are not comparable';
+export const FACEBOOK_PLAYS_NOTE='Facebook views are Meta reel plays from OneUp, counted differently from scraped views, so the two are not comparable';
 export const FACEBOOK_COMMENTS_NOTE='OneUp reports Facebook comments only combined with shares';
 export const TIKTOK_SAVES_NOTE='OneUp does not report TikTok saves per post';
 export const CARRIED_NOTE=(field:string)=>`${field} carried from the last Apify read, which OneUp does not report`;

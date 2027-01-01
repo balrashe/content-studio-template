@@ -22,6 +22,11 @@ test('A comparison bar inside a pattern button adds no nested button or tab stop
  assert.doesNotMatch(html,/<button|tabindex/);assert.match(html,/Question: 5 collected lines/);
 });
 test('My content keeps its lazy-loaded thumbnail and post copy',()=>{
- const html=renderToStaticMarkup(React.createElement(PostIdentity,{post:{thumbnail:'https://example.com/preview.jpg',hook:'Original hook',platform:'Instagram',format:'Reel',sponsored:false}}));
- assert.match(html,/class="cw-thumbnail"><img src="https:\/\/example.com\/preview.jpg" alt="" loading="lazy"/);assert.match(html,/Original hook/);
+ const html=renderToStaticMarkup(React.createElement(PostIdentity,{post:{id:'instagram:3979',thumbnail:'https://example.com/preview.jpg',hook:'Original hook',platform:'Instagram',format:'Reel',sponsored:false}}));
+ // The picture is the shared one (thumbnail.tsx): the same-origin route by id, never the stored link, with the title as its alt text.
+ assert.match(html,/class="cw-rowthumb cw-ph-\d"><img[^>]* src="\/api\/thumb\?id=instagram%3A3979"/);assert.match(html,/alt="Original hook"/);assert.match(html,/loading="lazy"/);assert.doesNotMatch(html,/example\.com\/preview/);assert.match(html,/Original hook/);
+});
+test('A post with no stored picture shows the pastel box and no image at all',()=>{
+ const html=renderToStaticMarkup(React.createElement(PostIdentity,{post:{id:'instagram:3979',thumbnail:null,hook:'Original hook',platform:'Instagram',format:'Reel',sponsored:false}}));
+ assert.match(html,/class="cw-rowthumb cw-ph-\d"><\/span>/);assert.doesNotMatch(html,/<img/);
 });

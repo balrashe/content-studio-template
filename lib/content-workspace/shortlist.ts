@@ -1,4 +1,5 @@
 import {median} from '../metrics.ts';
+import {inZoneWindow} from '../window.ts';
 
 /**
  * The Decode shortlist: outside videos (and, on the same scale, competitor videos) in the order worth looking at.
@@ -11,7 +12,12 @@ import {median} from '../metrics.ts';
  */
 export type ShortlistInput={id:string;creator:string;platform:string;views:number|null;likes:number|null;publishedAt:string;
  /** Jev's screen verdict, or null when the video has not been asked yet. */
- screen:'kept'|'unsure'|'dropped'|null};
+ screen:'kept'|'unsure'|'dropped'|null;
+ /**
+  * Jev's remake fit for this video (0 to 1, lib/jev-wide.ts), passed only in the "Any topic" view and only when it was asked. Absent or
+  * null: unknown, which ranks as neutral, never as a bad or a good fit.
+  */
+ remakeFit?:number|null};
 
 /** A video loses half its recency weight every this many days: a week-old hit still counts, a month-old one barely. */
 export const RECENCY_HALF_LIFE_DAYS=10;
@@ -21,6 +27,12 @@ export const LIKE_WEIGHT_RANGE=[0.6,1.6] as const;
 /** A creator needs this many other stored videos with a view count before "times their usual" is shown. */
 export const MIN_CREATOR_VIDEOS=4;
 
+/**
+ * How far remake fit moves a rank: a video Jev is sure could be remade as the owner's kind of video is lifted up to this much, one it is
+ * sure could not is lowered, and 0.5 changes nothing. It sits beside the like weight, so the order is still views x recency x likes x fit.
+ */
+export const REMAKE_WEIGHT_RANGE=[0.7,1.3] as const;
+export const remakeWeight=(fit:number|null|undefined)=>typeof fit==='number'&&Number.isFinite(fit)?REMAKE_WEIGHT_RANGE[0]+(REMAKE_WEIGHT_RANGE[1]-REMAKE_WEIGHT_RANGE[0])*clamp(fit,0,1):1;
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v));
 export const ageDays=(publishedAt:string,now:string)=>{const t=Date.parse(publishedAt),n=Date.parse(now);return Number.isFinite(t)&&Number.isFinite(n)?Math.max(0,(n-t)/86400000):null;};
 /** Likes over views, or null when either is unknown or there are no views to divide by. Never a guessed 0. */
@@ -30,12 +42,15 @@ export type RankParts={
  /** views x recency x likes, or null when the view count or the date is unknown: such a video is listed last, unranked. */
  score:number|null;recency:number|null;
  /** 1 when the like count is unknown: neutral, neither a reward nor a penalty. */
- likeWeight:number;likeRate:number|null;ageDays:number|null};
-export function rankParts(v:Pick<ShortlistInput,'views'|'likes'|'publishedAt'>,now:string):RankParts{
+ likeWeight:number;likeRate:number|null;ageDays:number|null;
+ /** 1 when remake fit is unknown or not in use (the "My niche" view): the score is then exactly what it was before fit existed. */
+ fitWeight:number};
+export function rankParts(v:Pick<ShortlistInput,'views'|'likes'|'publishedAt'|'remakeFit'>,now:string):RankParts{
  const age=ageDays(v.publishedAt,now),rate=likeRate(v.views,v.likes);
  const recency=age===null?null:0.5**(age/RECENCY_HALF_LIFE_DAYS);
  const likeWeight=rate===null?1:clamp(rate/TYPICAL_LIKE_RATE,LIKE_WEIGHT_RANGE[0],LIKE_WEIGHT_RANGE[1]);
- return {score:v.views===null||recency===null?null:v.views*recency*likeWeight,recency,likeWeight,likeRate:rate,ageDays:age};
+ const fitWeight=remakeWeight(v.remakeFit);
+ return {score:v.views===null||recency===null?null:v.views*recency*likeWeight*fitWeight,recency,likeWeight,fitWeight,likeRate:rate,ageDays:age};
 }
 
 export type Usual={
@@ -67,15 +82,37 @@ export type Shortlist<T extends ShortlistInput>={
  unsure:ShortlistRow<T>[];
  /** Counted, not listed: failed the screen, or not asked yet. */
  dropped:number;unchecked:number};
+/** The windows the shortlist's control offers, in days, and the one it opens on. A fresher list is the point of the tab: the owner asked for new videos first. */
+export const FRESH_WINDOWS=[7,14,30] as const;
+export const DEFAULT_FRESH_DAYS=14;
+/**
+ * Age bands, in days, a fresh-first list is ordered by before anything else: a video posted in the last 3 days comes before one posted
+ * last week, whatever their views. Inside a band the usual score (views x recency x likes x fit) decides, so outlier strength still
+ * orders videos of about the same age. A video with no readable date is in the last band and is never inside a window (unknown is not new).
+ */
+export const FRESH_BANDS=[3,7,14] as const;
+export function freshBand(age:number|null):number{
+ if(age===null)return FRESH_BANDS.length+1;
+ const i=FRESH_BANDS.findIndex(b=>age<=b);
+ return i<0?FRESH_BANDS.length:i;
+}
+/** Whether a video was published inside the last `days` studio time days. An unreadable or future date is not fresh: unknown is never new. */
+export const isFresh=(publishedAt:string,now:string,days:number)=>inZoneWindow(publishedAt,days,now);
+
 /**
  * The shortlist: kept videos by score, then the unsure ones by score, with what was left out counted. A video with no
  * score (views or date unknown) sorts after every scored one in its group. The usual is computed over every video
  * given, including the dropped and unchecked ones: a creator's skit still says what their usual reach is.
+ *
+ * `fresh` orders each group by age band first (see FRESH_BANDS) and, inside a band, puts a video the viewer has not opened (`seen`) ahead
+ * of one he has, so the same few already-opened videos do not lead the list every visit. `within` keeps only the videos it accepts (the window). Without `fresh` the order is the score alone, as before.
  */
-export function shortlist<T extends ShortlistInput>(videos:T[],now:string):Shortlist<T>{
- const usuals=creatorUsuals(videos);
- const rows=videos.map(video=>({video,rank:rankParts(video,now),usual:usuals.get(video.id)!}));
- const best=(a:ShortlistRow<T>,b:ShortlistRow<T>)=>(b.rank.score??-1)-(a.rank.score??-1)||a.video.id.localeCompare(b.video.id);
+export function shortlist<T extends ShortlistInput>(videos:T[],now:string,options:{fresh?:boolean;seen?:ReadonlySet<string>;within?:(video:T)=>boolean}={}):Shortlist<T>{
+ const usuals=creatorUsuals(videos),seen=options.seen;
+ // `within` cuts the list after the usuals are known, so a creator's usual still rests on every stored video, not only the ones in the window.
+ const rows=videos.map(video=>({video,rank:rankParts(video,now),usual:usuals.get(video.id)!})).filter(r=>!options.within||options.within(r.video));
+ const byScore=(a:ShortlistRow<T>,b:ShortlistRow<T>)=>(b.rank.score??-1)-(a.rank.score??-1)||a.video.id.localeCompare(b.video.id);
+ const best=options.fresh?(a:ShortlistRow<T>,b:ShortlistRow<T>)=>freshBand(a.rank.ageDays)-freshBand(b.rank.ageDays)||Number(!!seen?.has(a.video.id))-Number(!!seen?.has(b.video.id))||byScore(a,b):byScore;
  return {kept:rows.filter(r=>r.video.screen==='kept').sort(best),unsure:rows.filter(r=>r.video.screen==='unsure').sort(best),
   dropped:rows.filter(r=>r.video.screen==='dropped').length,unchecked:rows.filter(r=>r.video.screen===null).length};
 }

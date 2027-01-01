@@ -7,6 +7,7 @@ import type {ContentPost,CreatorAccount} from '@/lib/content-workspace/model';
 import {BREAKOUT,creatorView,sortCreatorPosts,type CreatorSort} from '@/lib/content-workspace/creator';
 import {Avatar,Card,CardTitle,Dot,Empty,OpenButton,PostIdentity,Segments,THEIR_USUAL_HINT,dateLabel,multiple,number,platformNames,usePaged} from './ui';
 import {WinTable} from './wins';
+import {Info} from './info';
 import './creator.css';
 
 const SORTS:[CreatorSort,string][]=[['multiple','Vs their usual'],['views','Views'],['date','Newest']];
@@ -30,25 +31,22 @@ export function CreatorPage({creator,posts,accounts,days,now,fixture,onOpen}:{cr
   {back}
   <Card className="cw-creator-head">
    <div className="cw-creator-who"><Avatar creator={view.creator}/><div><h2>{view.creator}</h2><p className="cw-creator-handles">{view.handles.map(h=><span key={h.platform+h.handle}><Dot platform={h.platform}/>{h.url?<a href={h.url} target="_blank" rel="noopener noreferrer">@{h.handle} on {platformNames[h.platform]} ↗</a>:<>@{h.handle} on {platformNames[h.platform]} · no profile link recorded</>}</span>)}</p></div></div>
-   <div className="cw-creator-pills">{view.tier!==null?<span className="cw-pill" title="Tier 1 is collected daily, tier 2 in the weekly pass">Tier {view.tier} · {view.tier===1?'collected daily':'collected weekly'}</span>:<span className="cw-pill">Tier not recorded</span>}{view.ideaOnly&&<span className="cw-pill cw-pill-research">Research only</span>}</div>
-   {view.ideaOnly&&<p className="cw-creator-note" role="note"><strong>Research only.</strong> {IDEA_ONLY_REASON}</p>}
+   <div className="cw-creator-pills">{view.tier!==null?<span className="cw-pill" title="Tier 1 is collected daily, tier 2 in the weekly pass">Tier {view.tier} · {view.tier===1?'collected daily':'collected weekly'}</span>:<span className="cw-pill">Tier not recorded</span>}{view.ideaOnly&&<span className="cw-pill cw-pill-research">Research only</span>}<Info label="About these numbers"><p>{view.ideaOnly&&<>{IDEA_ONLY_REASON} </>}Each post below is compared with their usual on the day it went out, so a post at exactly the usual above can still read below or above 1.0x.</p></Info></div>
    <div className="cw-creator-stats"><div><span className="cw-eyebrow">POSTS TRACKED</span><strong>{number(view.tracked)}</strong><small>all time</small></div>{view.typical.map(t=><div key={t.platform}><span className="cw-eyebrow"><Dot platform={t.platform}/>USUAL VIEWS · {platformNames[t.platform].toUpperCase()} · ALL TIME</span><strong>{number(t.median===null?null:Math.round(t.median))}</strong><small>{t.median===null?'no measured posts yet, so unknown':`median of ${t.measured} measured post${t.measured===1?'':'s'}, paid left out`}</small></div>)}{latest&&<div><span className="cw-eyebrow">LATEST POST</span><strong>{dateLabel(latest)}</strong><small>{ago(now,latest)}</small></div>}</div>
-   <p className="cw-creator-note cw-creator-usual-note">Usual views above is the median over all their tracked posts on that platform. Each post below is compared with their usual on the day it went out (the median of the 12 posts before it), so a post at exactly the usual above can still read below or above 1.0x.</p>
   </Card>
-  {stale.length>0&&<div className="cw-stale-notice" role="note"><strong>Nothing new from {view.creator} for {stale.map(s=>`${s.days} days on ${platformNames[s.platform]}`).join(', ')}.</strong> {STALE_WHY}</div>}
+  {stale.length>0&&<div className="cw-stale-notice" role="note"><span className="cw-pill cw-pill-stale">Stale · {stale.map(s=>`${s.days} days on ${platformNames[s.platform]}`).join(', ')}</span><Info label="Why stale"><p>{STALE_WHY}</p></Info></div>}
   <Card className="cp-padded"><CardTitle eyebrow={`BREAKOUTS · ${days===1?'TODAY':`LAST ${days} DAYS`}`} title={`Posts at ${BREAKOUT}× their usual or more`}/>
    {view.breakouts.map(p=><CreatorRow key={p.id} post={p} onOpen={onOpen}/>)}
-   {!view.breakouts.length&&<Empty>No breakouts in this window. {view.tracked?(days>=30?'30 days is the longest window.':'Try a longer window above.'):'No posts have been collected for them yet.'}</Empty>}
+   {!view.breakouts.length&&<Empty>No breakouts in this window. {view.tracked?(days>=30?'30 days is the longest window.':'Try a longer window above.'):'Nothing collected yet.'}</Empty>}
   </Card>
   <div className="cw-two-col cw-wins-grid">
    <WinTable eyebrow="WHAT WINS FOR THEM · FORMATS · ALL TIME" title="Their formats" rows={view.formats} onOpen={onOpen} you={false}/>
    <WinTable eyebrow="WHAT WINS FOR THEM · TOPICS · ALL TIME" title="Their topics" rows={view.topics} onOpen={onOpen} you={false}/>
   </div>
-  <Card><div className="cp-table-title cw-row-between"><strong>Every tracked post · {view.posts.length}</strong><Segments compact label="Sort posts" items={SORTS.map(s=>s[1])} value={SORTS.find(s=>s[0]===sort)![1]} onChange={v=>setSort(SORTS.find(s=>s[1]===v)![0])}/></div>
+  <Card><div className="cp-table-title cw-row-between"><strong>Every tracked post · {view.posts.length}</strong><span className="cw-title-actions"><Segments compact label="Sort posts" items={SORTS.map(s=>s[1])} value={SORTS.find(s=>s[0]===sort)![1]} onChange={v=>setSort(SORTS.find(s=>s[1]===v)![0])}/><Info label="About their usual"><p>Their usual is the median of the 12 measured, unpaid posts on that account before the post, so it is the usual at the time. Posts with no view count or too little history are listed last, as unknown, not zero.</p></Info></span></div>
    {paged.shown.map(p=><CreatorRow key={p.id} post={p} onOpen={onOpen}/>)}
    {paged.more}
-   {!view.posts.length&&<Empty>No posts collected for {view.creator} yet. A new source fills in after its next scheduled scrape.</Empty>}
-   <div className="cw-footer-strip">Their usual is the median of the 12 measured, unpaid posts on that account before the post, so it is the usual at the time. Posts with no view count or too little history are listed last, as unknown, not zero.</div>
+   {!view.posts.length&&<Empty>No posts collected for {view.creator} yet.</Empty>}
   </Card>
  </>;
 }

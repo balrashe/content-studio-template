@@ -29,8 +29,8 @@ const gainDay={date:today,value:3521,kind:'gain',platforms:{Instagram:2470,TikTo
 test('A platform view splits measured and averaged for that platform, never from the all-platform total',async()=>{
  const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
  const all=text(renderToStaticMarkup(React.createElement(Overview,props(live({snapshots:[gainDay]})))));
- // 3,092 of 3,521 is an even split: the label and the number say so, not only the footnote.
- assert.match(all,/VIEWS GAINED · 14 DAYS · MOSTLY ESTIMATED ~3,521 429 measured \+ 3,092 estimated: views gained across days a post was not read, split evenly by day/);
+ // 3,092 of 3,521 is an even split: the label and the number say so, not only the Info beside them (the "i" is its summary).
+ assert.match(all,/VIEWS GAINED · 14 DAYS · MOSTLY ESTIMATED ~3,521 i 429 measured \+ 3,092 estimated: views gained across days a post was not read, split evenly by day/);
  for(const [platform,measured,averaged] of [['Instagram',320,2150],['TikTok',90,542],['YouTube',19,400]]){
   const data=live({snapshots:[gainDay]}),html=text(renderToStaticMarkup(React.createElement(Overview,props(data,{platform}))));
   assert.match(html,new RegExp(`${measured} measured \\+ ${averaged.toLocaleString('en-US')} estimated: `),platform);
@@ -72,9 +72,9 @@ test('The caption is read from whichever key the source uses, by the one reader 
 });
 test('The Script tab shows a TikTok caption instead of "No caption collected"',async()=>{
  const {ScriptTab}=await vite.ssrLoadModule('/components/content-workspace/post-drawer.tsx');
- const p=adaptPost({...examples()[1],raw:{text:'We are done the whole oven just went cold'},transcript:null,transcript_segments:[]});
+ const p=adaptPost({...examples()[1],raw:{text:'Example caption about a very big day online'},transcript:null,transcript_segments:[]});
  const html=text(renderToStaticMarkup(React.createElement(ScriptTab,{post:p,mode:'live',notice:null,onDismiss:()=>{},onResolved:()=>{}})));
- assert.match(html,/We are done the whole oven just went cold/);assert.doesNotMatch(html,/No caption collected/);
+ assert.match(html,/Example caption about a very big day online/);assert.doesNotMatch(html,/No caption collected/);
  assert.doesNotMatch(html,/caption availability is unknown/,'a caption that exists is not "unknown"');
 });
 
@@ -117,9 +117,9 @@ test('The My content filter ignores spaces around what was typed',()=>{
 
 test('A search result shows a caption opening line with the Caption tag, a spoken one without',async()=>{
  const {PostRow}=await vite.ssrLoadModule('/components/content-workspace/search.tsx');
- const hit=over=>({id:'p',creator:'example_creator_one',platform:'TikTok',own:false,publishedAt:'2026-11-01T15:00:00Z',views:1000,multiple:2,hook:'Comment BAKE and I will send it',hookIsCaption:true,field:'hook',snippet:{before:'',match:'',after:''},...over});
+ const hit=over=>({id:'p',creator:'example_creator_one',platform:'TikTok',own:false,publishedAt:'2026-11-01T15:00:00Z',views:1000,multiple:2,hook:'Comment CYBER and I will send it',hookIsCaption:true,field:'hook',snippet:{before:'',match:'',after:''},...over});
  const caption=renderToStaticMarkup(React.createElement(PostRow,{hit:hit(),missing:false}));
- assert.match(caption,/cw-caption-tag[^>]*>Caption</);assert.match(caption,/“Comment BAKE and I will send it”/);
+ assert.match(caption,/cw-caption-tag[^>]*>Caption</);assert.match(caption,/“Comment CYBER and I will send it”/);
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(PostRow,{hit:hit({hookIsCaption:false}),missing:false})),/cw-caption-tag/);
 });
 
@@ -128,9 +128,9 @@ test('A search result shows a caption opening line with the Caption tag, a spoke
 test('A fully measured window carries no estimate mark, and a mostly measured one says partly',async()=>{
  const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
  const measured=text(renderToStaticMarkup(React.createElement(Overview,props(live({snapshots:[{date:today,value:500,kind:'gain',platforms:{Instagram:500}}]})))));
- assert.match(measured,/VIEWS GAINED · 14 DAYS 500 all measured from daily snapshots/);assert.doesNotMatch(measured,/ESTIMATED|~500/);
+ assert.match(measured,/VIEWS GAINED · 14 DAYS 500 i all measured from daily snapshots/);assert.doesNotMatch(measured,/ESTIMATED|~500/);
  const partly=text(renderToStaticMarkup(React.createElement(Overview,props(live({snapshots:[{date:today,value:500,kind:'gain',platforms:{Instagram:500},averaged:100,averagedPlatforms:{Instagram:100},averagedFrom:today,averagedThrough:today}]})))));
- assert.match(partly,/VIEWS GAINED · 14 DAYS · PARTLY ESTIMATED ~500 400 measured \+ 100 estimated/);
+ assert.match(partly,/VIEWS GAINED · 14 DAYS · PARTLY ESTIMATED ~500 i 400 measured \+ 100 estimated/);
 });
 test('The tooltip on an estimated day says a post went unread, never that no scrape ran',()=>{
  const [point]=dailyChartPoints([{date:'2026-11-14',value:240048,kind:'gain',averaged:239858,averagedFrom:'2026-11-13',averagedThrough:'2026-11-14'}],[],'Measured gains');
@@ -164,4 +164,42 @@ test('No window is shown as pressed until the saved one has been read',async()=>
  assert.doesNotMatch(pending,/aria-pressed="true"/);
  const read=renderToStaticMarkup(React.createElement(WindowControl,{days:30,onChange:()=>{}}));
  assert.match(read,/aria-pressed="true"[^>]*>30 days/);
+});
+
+// UI revamp (2026-11-24, Lane B): the Overview is numbers and buttons; every explanation sits in one quiet Info per card.
+test('Overview shows one fresh or stale pill and keeps the collection detail inside its Info',async()=>{
+ const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
+ const html=renderToStaticMarkup(React.createElement(Overview,props(live({freshness:{...handoffData.freshness,attention:0}}),{onScrape:()=>{}})));
+ assert.match(text(html),/ Fresh /);
+ assert.match(text(renderToStaticMarkup(React.createElement(Overview,props(live({freshness:{...handoffData.freshness,attention:2}}))))),/ Stale /);
+ const body=text(html.slice(html.indexOf('cp-freshness'),html.indexOf('cw-four-col')));
+ assert.match(body,/Scrape now/);assert.match(body,/Refresh/);
+ // The detail is in the Info, not a visible paragraph: the sentence follows the "i" summary.
+ assert.match(body,/ i .*Competitors are re-read 1 day back daily and 7 days back on Sundays/);
+ assert.match(body,/Refresh is free; scrape shows its price first/);
+ assert.doesNotMatch(html,/cp-source-line|cp-footnote|Show each source/,'the footers and the source toggle are gone');
+ assert.ok((html.match(/<details class="cw-info"/g)??[]).length>=5,'each card carries its own Info');
+ assert.doesNotMatch(html,/<summary[^>]*>(?!i<)/,'every Info summary is the single letter i');
+});
+test('A failed sync or a failed label run stays on the page as a short pill',async()=>{
+ const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
+ const sync=text(renderToStaticMarkup(React.createElement(Overview,props(live({syncError:'Apify said no'})))));
+ assert.match(sync,/Last sync failed/);
+ const jev=text(renderToStaticMarkup(React.createElement(Overview,props(live({jev:{configured:true,current:1,eligible:2,backlog:1,newestLabelAt:null,model:null,lastRunAt:'2026-09-11T10:00:00Z',lastStatus:'failed',lastError:'bad key',lastSuccessAt:null}})))));
+ assert.match(jev,/AI labels: last run failed/);
+});
+test('The Overview film list shows at most five live rows with a stage select, and an empty state of one line',async()=>{
+ const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
+ const entry=(n,status)=>({id:'q'+n,postId:null,hook:'Film idea '+n,creator:'someone',lift:2,status});
+ const queue=[...[1,2,3,4,5,6].map(n=>entry(n,'Saved')),entry(7,'Removed')];
+ const html=renderToStaticMarkup(React.createElement(Overview,props(live({queue}))));
+ const card=html.slice(html.indexOf('cp-film'));
+ assert.equal((card.match(/class="cp-film-row"/g)??[]).length,5,'five rows, never the whole list');
+ assert.doesNotMatch(card,/Film idea 7/,'a removed item is not on the glance');
+ assert.match(text(card),/All 6 →/);
+ assert.match(card,/<select class="cp-status cp-status-saved"[^>]*aria-label="Stage for Film idea 1"/);
+ for(const stage of ['Saved','Filming','Published'])assert.match(card,new RegExp('<option[^>]*>'+stage+'</option>'));
+ assert.doesNotMatch(card,/<option>Removed<\/option>/);
+ const none=text(renderToStaticMarkup(React.createElement(Overview,props(live({queue:[]})))));
+ assert.match(none,/Film list.*Nothing saved yet\./);
 });

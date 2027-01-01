@@ -59,7 +59,7 @@ test('Every day including null and zero has an accessible full-column button, wi
  assert.match(html,/aria-label="Sep 11: 0 views gained/);
  assert.match(html,/cw-daily-zero/);
  assert.match(html,/role="status" aria-live="polite"/);
- assert.match(html,/Use arrow keys to move; Escape or a second tap clears/);
+ assert.match(html,/Tap a day for its views\. Arrow keys move; Escape clears\./);
  assert.doesNotMatch(html,/role="img"|title=/);
 });
 test('Empty chart reports missing snapshots without creating synthetic day controls',()=>{

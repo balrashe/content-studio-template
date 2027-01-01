@@ -97,7 +97,7 @@ const jpeg=(width,height)=>new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x
 const ledger=(sql,id)=>{const r=sql.prepare('SELECT detail FROM daily_jobs WHERE id=?').get(id);return r?JSON.parse(r.detail):null;};
 /** The one ledger: the app's cycle row, which also carries the Instagram total as `formats_ig_usd`. */
 const cycleRow=sql=>ledger(sql,B.billingCycle(NOW).key);
-const LEGACY='formats:ig:spend:2026-11-06';
+const LEGACY='formats:ig:spend:2026-11-01';
 const watchlist=async()=>new Set(['Instagram|demo.creator','TikTok|someoneelse']);
 
 /* ---------------------------------------------------------------- the mappers */
@@ -277,7 +277,7 @@ test('the monthly cap is checked and written in the same statement as the cycle 
  assert.equal(full.ok,false);assert.match(full.reason,/reserved \$4\.50 of its \$4\.50 budget/);
  assert.ok(Math.abs(cycleRow(exact.sql).spent_usd-4.5)<1e-9);assert.ok(Math.abs(cycleRow(exact.sql).formats_ig_usd-4.5)<1e-9);
  // The next billing cycle starts from zero.
- assert.equal((await I.instagramMonth(db,new Date('2026-12-06T00:00:01Z'))).reserved_usd,0);
+ assert.equal((await I.instagramMonth(db,new Date('2026-12-01T00:00:01Z'))).reserved_usd,0);
 });
 
 test('the old separate Instagram ledger row still counts for its own cycle, so moving to one ledger forgets nothing',async()=>{

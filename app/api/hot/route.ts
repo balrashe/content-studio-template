@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {authorize} from '@/lib/auth';
-import {blowingUp,readHot,readHotHealth,readViralRows,refreshAndRecord,viralVideos,config,type DiscoveredRow} from '@/lib/hot-now';
+import {blowingUp,readHot,readHotHealth,readViralRows,refreshAndRecord,viralThumbnails,viralVideos,config,type DiscoveredRow} from '@/lib/hot-now';
 import {NO_KEY,readYoutubeHealth,unitsToday,youtubeAndRecord} from '@/lib/youtube-search';
 import {readHotPosts} from '@/lib/posts-read';
 import {apiError,fallback,serve} from '@/lib/api';
@@ -28,7 +28,7 @@ export async function GET(req:Request){return serve('/api/hot',req,async()=>{con
   ]);
   const key=!!environment.YOUTUBE_API_KEY?.trim();
   return json({now:now.toISOString(),items,blowing:blowingUp(stored,now).slice(0,12),
-   viral:viralVideos({posts:stored,...viralRows},now,WINDOW_HOURS).slice(0,60),viral_min_views:config.viral_min_views,
+   viral:await viralThumbnails(env.DB,viralVideos({posts:stored,...viralRows},now,WINDOW_HOURS).slice(0,60)),viral_min_views:config.viral_min_views,
    youtube:{configured:key,message:key?null:NO_KEY,health:ytHealth,units_today:units,daily_unit_cap:config.youtube.daily_unit_cap,every_hours:config.youtube.every_hours},
    health,fit_cut:config.fit_cut,jev_configured:!!environment.TYPESAFE_API_KEY,error:null});
 },{missing:'Unable to read Hot now. Run npm run db:init to apply migration 0015.',extra:{items:[],blowing:[],viral:[],health:null}});}

@@ -1,0 +1,179 @@
+/* Polish (2026-11-25): the page change, elevation and hover, the quick actions, the clamped caption, and the overlap fixes of the five tab pages.
+   Tokens (--elev-*, --thumb-*, --ease-apple, --dur-*) are in app/paper-theme.css. Selectors lead with .cw-workspace so they win over the page stylesheets
+   whatever order the bundler loads them in. Motion is transform and opacity only, and every transform is switched off under reduced motion at the end. */
+
+/* ---- Page change ----------------------------------------------------------------------------------------------------------------------------
+   Pull back, then settle. Every page is one .cw-page-view keyed by its section (shell.tsx). A plain click on another tab marks the open view data-leaving
+   (it fades and scales back in 140 ms) while the route loads; the new section mounts a fresh view that plays cw-view-in once. Back, forward and the first
+   load play only that "in" half. shell.tsx drops data-leaving when the section changes or after 1.5 s, so the page cannot stay hidden.
+   At rest the view has no transform, filter or will-change, because any of them would make it the containing block of the fixed and sticky panels inside it.
+   Its transform exists only while the entry keyframes run (animation-fill-mode backwards), and nothing fixed lives in a view that has just mounted: the
+   Decode inspector starts hidden off screen. The one case that is not (the scrape dialog, or the phone-width inspector, already open when the view mounts, for
+   example after Back) skips the entry keyframes below, so the fixed panel is never carried by them. */
+.cw-workspace .cw-page-view{display:flex;flex-direction:column;gap:20px;min-width:0;transform-origin:50% 0;animation:cw-view-in var(--dur-view) var(--ease-apple) backwards;transition:opacity 140ms ease-in,transform 140ms ease-in}
+.cw-workspace .cw-page-view[data-leaving]{opacity:0;transform:scale(.985);pointer-events:none}
+@keyframes cw-view-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.cw-workspace .cw-page-view:has(.cw-scrape-backdrop,.dc-inspector[data-open=true]){animation:none}
+
+/* The active tab: ONE white pill behind the labels, inside the capsule so it scrolls with them on a phone. shell.tsx measures the tab and writes its box into
+   --pill-x/y/w/h on the capsule; the pill only transitions transform and width. Until the first measurement (no data-pill: the server render, no script) the
+   open tab paints the same white itself, so nothing slides in from the left edge. data-snap, set for one reflow by shell.tsx, moves the pill without a slide. */
+.cw-workspace .cw-capsule{position:relative}
+.cw-workspace .cw-capsule a{position:relative;z-index:1;transition:color .18s ease,transform .12s var(--ease-apple)}
+.cw-workspace .cw-capsule a:active{transform:scale(.97)}
+.cw-workspace .cw-capsule a[data-on]{color:var(--text-1);font-weight:600}
+.cw-workspace .cw-capsule[data-moving] a[aria-current=page]:not([data-on]){color:var(--text-2);font-weight:500}
+.cw-workspace .cw-capsule:not([data-pill]) a[aria-current=page]{background:#ffffff;box-shadow:var(--pill-shadow)}
+.cw-tab-pill{position:absolute;z-index:0;left:0;top:var(--pill-y,0);width:var(--pill-w,0);height:var(--pill-h,0);transform:translateX(var(--pill-x,0));border-radius:var(--radius-pill);background:#ffffff;box-shadow:var(--pill-shadow);pointer-events:none;transition:transform 320ms var(--ease-apple),width 320ms var(--ease-apple)}
+.cw-capsule:not([data-pill]) .cw-tab-pill,.cw-capsule[data-pill=off] .cw-tab-pill{opacity:0}
+.cw-capsule[data-snap] .cw-tab-pill{transition:none}
+
+/* ---- Elevation -------------------------------------------------------------------------------------------------------------------------------- */
+.cw-workspace .cw-capsule{box-shadow:var(--glass-highlight),var(--elev-2)}
+.cw-workspace .dc-inspector{box-shadow:var(--glass-highlight),var(--elev-3)}
+.cw-workspace .cw-glassbtn{box-shadow:var(--glass-highlight),var(--elev-1)}
+/* Pictures: a soft contact shadow outside and a lit top edge with a faint dark foot inside, drawn over the image so it reads as depth, not as a border. */
+.cw-workspace .cw-rowthumb,.cw-workspace .cw-vthumb{box-shadow:var(--thumb-outer)}
+.cw-workspace .cw-rowthumb::before,.cw-workspace .cw-vthumb::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:var(--thumb-inner);pointer-events:none}
+.cw-workspace .cw-thumb-img{transition:transform var(--dur-hover) ease-out}
+/* A video card is something you press: it lifts two pixels and deepens on hover, and settles under the finger. */
+.cw-workspace .cw-vcard{transition:transform var(--dur-hover) ease-out,box-shadow var(--dur-hover) ease-out,border-color .15s ease}
+.cw-workspace .cw-vcard:active{transform:scale(.99);box-shadow:var(--elev-1)}
+.cw-workspace .dc-vcard.dc-selected{box-shadow:0 0 0 1px var(--text-1),var(--elev-2)}
+.cw-workspace .cw-button{transition:background var(--ease),color var(--ease),border-color var(--ease),transform .12s var(--ease-apple)}
+.cw-workspace .cw-segments button{transition:background var(--ease),color var(--ease),transform .12s var(--ease-apple)}
+.cw-workspace .cw-glassbtn{transition:background .15s ease,transform .12s var(--ease-apple)}
+.cw-workspace .cw-button:active:not(:disabled),.cw-workspace .cw-glassbtn:active:not(:disabled),.cw-workspace .cw-segments button:active{transform:scale(.97)}
+@media(hover:hover){
+ /* The lift moves the card out from under a pointer resting on its bottom edge, which ended the hover, set the card back down, and began it again: a flicker. A strip as tall
+    as the lift, hanging below the card, keeps the hit area where it was. overflow is visible only here, because the strip lies outside the box and a clip would cut it
+    (the picture inside clips itself). */
+ .cw-workspace .cw-vcard{overflow:visible}
+ .cw-workspace .cw-vcard::after{content:"";position:absolute;left:0;right:0;top:100%;height:2px}
+ .cw-workspace .cw-vcard:hover{transform:translateY(-2px);box-shadow:var(--elev-3)}
+ .cw-workspace .cw-vcard:hover:active{transform:scale(.99);box-shadow:var(--elev-1)}
+ .cw-workspace .dc-vcard.dc-selected:hover{box-shadow:0 0 0 1px var(--text-1),var(--elev-3)}
+ .cw-workspace .cw-vcard:hover .cw-thumb-img{transform:scale(1.035)}
+ .cw-workspace .cw-prow:hover .cw-thumb-img{transform:scale(1.06)}
+}
+
+/* ---- Quick actions: Watch, Details and whatever else the surface can already do ----------------------------------------------------------- */
+.cw-qa{display:inline-flex;align-items:center;gap:6px}
+.cw-qa-btn{display:inline-grid;place-items:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--glass-border);background:rgba(255,255,255,.95);color:var(--text-1);box-shadow:var(--elev-1);cursor:pointer;transition:transform .15s var(--ease-apple),background .15s ease,box-shadow .15s ease}
+.cw-workspace .cw-qa-btn:hover:not(:disabled){background:#ffffff;box-shadow:var(--elev-2);transform:translateY(-1px)}
+.cw-workspace .cw-qa-btn:active:not(:disabled){transform:scale(.94);box-shadow:var(--elev-1)}
+.cw-qa-btn[aria-pressed=true]{background:var(--cw-orange-soft);border-color:rgba(10,132,255,.35);color:var(--accent-hover)}
+.cw-qa-btn:disabled{opacity:.5}
+/* Same as the card: a 1px lift on hover, so a 1px strip under the button keeps the pointer on it. */
+.cw-qa-btn{position:relative}
+.cw-qa-btn::after{content:"";position:absolute;left:0;right:0;top:100%;height:1px}
+@media(pointer:coarse),(max-width:700px){.cw-qa-btn{width:44px;height:44px}}
+/* On a picture: bottom right, over the thumbnail. */
+.cw-vmedia{position:relative;display:block;min-width:0}
+.cw-vmedia>.cw-qa{position:absolute;right:8px;bottom:8px;z-index:3}
+/* A card that opens in a new tab as a whole cannot hold buttons; its hint is a plain arrow that shows on hover. */
+.cw-qa-hint{position:absolute;right:10px;top:10px;z-index:2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.95);border:1px solid var(--glass-border);box-shadow:var(--elev-1);color:var(--text-1);pointer-events:none}
+@media(hover:hover) and (pointer:fine){
+ .cw-vmedia>.cw-qa{opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity var(--dur-hover) ease-out,transform var(--dur-hover) ease-out}
+ .cw-vcard:hover .cw-vmedia>.cw-qa,.cw-vmedia:has(:focus-visible)>.cw-qa{opacity:1;transform:none;pointer-events:auto}
+ .cw-qa-hint{opacity:0;transform:translateY(4px);transition:opacity var(--dur-hover) ease-out,transform var(--dur-hover) ease-out}
+ .cw-vcard:hover .cw-qa-hint,.cw-vcard:focus-visible .cw-qa-hint{opacity:1;transform:none}
+}
+
+/* ---- A post row: the whole row opens the post, its buttons sit beside it -----------------------------------------------------------------------
+   The keyboard target is a button laid behind the row's text (.cw-prow-hit), so the caption can hold its own More button and the row never nests a button in a
+   button; a press anywhere else on the row opens the post too (rowClick in quick-actions.tsx), and the text stays selectable with its tooltips. */
+.cw-prow{cursor:pointer;position:relative;display:grid;grid-template-columns:var(--cols);gap:4px 14px;align-items:center;padding:10px 12px;border-radius:var(--radius-row);min-width:0;transition:background var(--dur-hover) ease-out}
+.cw-prow-top{--cols:22px 40px minmax(0,1fr) auto}
+.cw-prow-drop{--cols:40px 48px minmax(0,1fr) auto}
+.cw-prow>*{position:relative;z-index:1;min-width:0}
+.cw-prow>.cw-prow-hit{position:absolute;inset:0;z-index:0;width:auto;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.cw-prow>.cw-prow-hit:focus-visible{outline:2px solid var(--cw-orange);outline-offset:-2px}
+.cw-prow:hover,.cw-prow:has(:focus-visible){background:var(--surface-raised)}
+.cw-prow-top .cw-mono{font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-2)}
+.cw-prow-date{font-size:12px;color:var(--text-3);white-space:nowrap}
+.cw-prow-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cw-prow-main .cw-ellipsis{display:block}
+.cw-prow-nums{grid-column:4;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:12rem;text-align:right;overflow-wrap:anywhere;font-size:14px;transition:opacity .15s ease-out}
+.cw-prow-nums strong{font-size:14px;font-weight:600}
+.cw-prow-nums small{font-size:12px;line-height:1.35;color:var(--text-2)}
+.cw-prow-nums small.cw-green{color:var(--cw-green)}
+.cw-prow-nums .cw-mult{font-size:12px}
+.cw-prow>.cw-qa{grid-column:4;grid-row:1;justify-self:end}
+.cp-top-copy{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* A mouse: the buttons take the numbers' place while the row is hovered or has the keyboard. A touch screen has no hover, so the buttons sit under the text for good. */
+@media(hover:hover) and (pointer:fine){
+ .cw-prow>.cw-qa{opacity:0;transition:opacity .15s ease-out}
+ .cw-prow:not(:hover):not(:has(:focus-visible))>.cw-qa{pointer-events:none}
+ .cw-prow:hover>.cw-qa,.cw-prow:has(:focus-visible)>.cw-qa{opacity:1}
+ .cw-prow:hover>.cw-prow-nums,.cw-prow:has(:focus-visible)>.cw-prow-nums{opacity:0}
+}
+@media(hover:none),(pointer:coarse){.cw-prow>.cw-qa{grid-column:3/-1;grid-row:2;justify-self:start;margin-top:4px}}
+/* Phone width: the numbers drop under the caption, the date moves above it. */
+@media(max-width:700px){
+ .cw-prow-top{--cols:22px 40px minmax(0,1fr)}
+ .cw-prow-drop{--cols:40px minmax(0,1fr)}
+ .cw-prow-top>.cw-prow-nums{grid-column:3;grid-row:2;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;max-width:none;text-align:left}
+ .cw-prow-top>.cw-qa{grid-column:3;grid-row:2}
+ .cw-prow-drop>.cw-rowthumb{grid-column:1;grid-row:1/4}
+ .cw-prow-drop>.cw-prow-date{grid-column:2;grid-row:1}
+ .cw-prow-drop>.cw-prow-main{grid-column:2;grid-row:2}
+ .cw-prow-drop>.cw-prow-nums{grid-column:2;grid-row:3;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;max-width:none;text-align:left}
+ .cw-prow-drop>.cw-qa{grid-column:2;grid-row:3}
+ .cw-prow-drop .cw-prow-main .cw-ellipsis{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden}
+}
+@media(max-width:700px) and (hover:none),(max-width:700px) and (pointer:coarse){
+ .cw-prow-top>.cw-qa{grid-column:3;grid-row:3}
+ .cw-prow-drop>.cw-qa{grid-column:2;grid-row:4}
+}
+
+/* ---- A caption held to a few lines ------------------------------------------------------------------------------------------------------------ */
+.cw-clamp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
+.cw-clamp-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,2);overflow:hidden;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.cw-clamp[data-open] .cw-clamp-text{display:block;-webkit-line-clamp:unset;overflow:visible}
+.cw-more-btn{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;margin-left:-8px;border:0;border-radius:var(--radius-pill);background:none;font-size:12px;font-weight:600;color:var(--accent-hover);cursor:pointer;transition:background .15s ease}
+.cw-more-btn:hover{background:var(--cw-orange-soft)}
+.cw-more-btn:focus-visible{outline:2px solid var(--cw-orange);outline-offset:1px}
+@media(pointer:coarse){.cw-more-btn{min-height:36px}}
+.cw-workspace .dc-hook,.cw-workspace .dc-script{overflow-wrap:anywhere}
+.cw-workspace .dc-script{max-height:none}
+
+/* ---- Overlap fixes ------------------------------------------------------------------------------------------------------------------------------
+   A grid or flex child sizes to its longest word unless it may shrink: every text column below says so, and a handle or a number that still cannot fit
+   is cut with an ellipsis or wrapped, never drawn over its neighbour. */
+.cw-workspace .cw-page-title{min-width:0}
+.cw-workspace .cw-page-header h1{overflow-wrap:anywhere}
+/* KPI numbers scale with the card they sit in instead of overflowing it (at 768 px a 40px "71,100" was wider than its 107px card). The card is a quarter of the page minus its
+   padding and gaps, and nine digits and commas take about five and a half times the font size, so the size follows the viewport; the numbers wrap rather than collide when they still do not fit.
+   Not a container query on purpose: container-type makes the card a stacking context, and its "i" popover would then paint under the next card. */
+.cw-workspace .cp-metric>strong{max-width:100%;font-size:calc(4.8vw - 13px);font-size:clamp(20px,calc(4.8vw - 13px),40px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cw-workspace .cp-metric .cw-eyebrow{overflow-wrap:anywhere;min-width:0}
+.cw-workspace .dc-kpis>.cw-card{min-width:0}
+.cw-workspace .dc-kpis b{max-width:100%;font-size:clamp(20px,calc(4.8vw - 29px),30px);overflow-wrap:anywhere}
+.cw-workspace .cp-pulse-list div>span:not(.cw-avatar){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cw-workspace .cp-pulse-list small,.cw-workspace .cp-pulse-list strong{flex:none;white-space:nowrap}
+.cw-workspace .cw-hot-blow-num{min-width:0;max-width:13rem;text-align:right;overflow-wrap:anywhere}
+.cw-workspace .cw-hot-blow-num small{line-height:1.35}
+.cw-workspace .cw-vmeta,.cw-workspace .cw-meta{min-width:0}
+.cw-workspace .dc-who>div{overflow-wrap:anywhere}
+.cw-workspace .cw-verdict-metric>strong,.cw-workspace .cw-position-number strong{overflow-wrap:anywhere}
+.cw-workspace .cw-competitor-summary>span{min-width:0;overflow-wrap:anywhere}
+/* Four KPI cards a row need about 157px of room each; below 900px they go two a row, as they already did on a phone, instead of squeezing a label into 67px. */
+@media(max-width:900px){.cw-workspace .cw-four-col{grid-template-columns:repeat(2,minmax(0,1fr))}.cw-workspace .cp-metric>strong{font-size:clamp(28px,calc(9.6vw - 12px),40px)}}
+/* The stacked top bar centres its capsule on a tablet; on a phone it spans the width and scrolls inside itself. */
+@media(min-width:701px) and (max-width:1000px){.cw-workspace .cw-capsule{justify-self:center}}
+@media(max-width:1020px){.cw-workspace .dc-kpis b{font-size:clamp(22px,6.5vw,30px)}}
+@media(max-width:700px){
+ .cw-workspace .cp-metric>strong{font-size:clamp(22px,calc(9.6vw - 12px),32px)}
+ .cw-route-leaderboard .cw-page-view{gap:12px}
+}
+
+/* ---- Reduced motion: nothing moves. The global rule in globals.css already removes transitions and animations; these remove the resting transforms too, and keep a
+   page that is marked as leaving fully visible (its transition is gone, so its opacity would otherwise drop at once). The pill jumps. */
+@media(prefers-reduced-motion:reduce){
+ .cw-workspace .cw-page-view,.cw-workspace .cw-page-view[data-leaving]{animation:none;transition:none;opacity:1;transform:none;pointer-events:auto}
+ .cw-tab-pill{transition:none}
+ .cw-workspace .cw-vcard:hover,.cw-workspace .cw-vcard:hover:active,.cw-workspace .cw-vcard:active,.cw-workspace .cw-button:active,.cw-workspace .cw-glassbtn:active,.cw-workspace .cw-segments button:active,.cw-workspace .cw-capsule a:active,.cw-workspace .cw-qa-btn:hover,.cw-workspace .cw-qa-btn:active{transform:none}
+ .cw-workspace .cw-vcard:hover .cw-thumb-img,.cw-workspace .cw-prow:hover .cw-thumb-img{transform:none}
+ .cw-vmedia>.cw-qa,.cw-qa-hint{transform:none}
+}

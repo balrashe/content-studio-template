@@ -1,4 +1,4 @@
-// The Studio/UGC switch flips the whole workspace: each mode has its own sidebar, the URL decides
+// The Studio/UGC switch (in the settings menu) flips the whole workspace: each mode has its own tab capsule, the URL decides
 // which mode is open (so a reload keeps it), and switching back returns to the page last left.
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,25 +12,48 @@ after(()=>vite.close());
 const {WorkspaceRoute}=await vite.ssrLoadModule('/components/content-workspace/index.tsx');
 const {modeOf,lastPages,ownRoutes,ugcRoutes}=await vite.ssrLoadModule('/components/content-workspace/shell.tsx');
 const render=path=>renderToStaticMarkup(React.createElement(WorkspaceRoute,{path,fixture:false}));
-const navOf=html=>html.match(/<nav aria-label="Workspace"[^>]*>(.*?)<\/nav>/)?.[1]??'';
-const labels=html=>[...navOf(html).matchAll(/<\/svg>([^<]+)<\/a>/g)].map(m=>m[1]);
+const navOf=html=>html.match(/<nav class="cw-capsule" aria-label="Workspace"[^>]*>(.*?)<\/nav>/)?.[1]??'';
+const labels=html=>[...navOf(html).matchAll(/<a [^>]*>(?:<span class="cw-tab-pill" aria-hidden="true"><\/span>)?([^<]+)<\/a>/g)].map(m=>m[1]);
 const switchOf=html=>html.match(/<div class="cw-view-switch"[^>]*>(.*?)<\/div>/)?.[1]??'';
 
-test('Studio mode shows the Studio pages and no UGC item',()=>{
- for(const path of ['/','/posts','/wins','/ideas']){
+test('Studio mode shows exactly five pages in order, with no group headings and no UGC item',()=>{
+ for(const path of ['/','/hot','/decode','/posts','/wins','/ideas']){
   const html=render(path);
-  assert.deepEqual(labels(html),['Overview','What wins','Decode','Ideas','Hot now','Competitors','Leaderboard','Format radar','My content','Underperformers'],path);
+  assert.deepEqual(labels(html),['Overview','Hot now','Competitors','Leaderboard','Decode'],path);
   assert.match(html,/data-mode="own"/);
-  assert.match(html,/YOUR CHANNELS/);
+  assert.doesNotMatch(html,/>Channels<|cw-sidebar/,'no left sidebar and no channel list');
+  assert.doesNotMatch(navOf(html),/cw-nav-group|cw-nav-section/,'no group headings');
  }
 });
-test('UGC mode has its own sidebar starting with UGC overview, and no Studio pages',()=>{
+test('pages left out of the nav still render at their addresses, with their own title',()=>{
+ for(const [path,title] of [['/wins','What wins'],['/ideas','Ideas'],['/formats','Format radar'],['/posts','My content'],['/underperformers','Underperformers']]){
+  const html=render(path);assert.match(html,new RegExp('<h1>'+title+'</h1>'),path);
+  assert.ok(!labels(html).includes(title),title+' is not in the nav');
+ }
+});
+test('Trial reels and Settings sit in the settings menu behind a gear icon button, with the mode switch, and not in the capsule',()=>{
+ const html=render('/'),util=html.match(/<nav aria-label="Settings" class="cw-utility-nav">(.*?)<\/nav>/)?.[1]??'';
+ assert.match(util,/href="\/trials"[^>]*>.*Trial reels/s);assert.match(util,/href="\/sources"/);
+ assert.match(html,/<button type="button" class="cw-glassbtn" aria-label="Settings"/,'the gear is an icon button');
+ assert.match(html,/<div class="cw-menu"[^>]* hidden=""/,'the menu is closed until the gear is pressed');
+ assert.ok(html.indexOf('cw-utility-nav')>html.indexOf('data-mode="own"'),'the utility links come after the main nav');
+ assert.ok(!labels(html).includes('Trial reels')&&!labels(html).includes('Settings & sources'),'neither is in the main nav');
+});
+test('a page header is the title, one status line (date, and when the data arrived) and the controls only: no eyebrow, no sentence',()=>{
+ for(const path of ['/','/hot','/competitors','/leaderboard','/decode','/ugc']){
+  const header=render(path).match(/<header class="cw-page-header">(.*?)<\/header>/s)?.[1]??'';
+  assert.match(header,/^<div class="cw-page-title"><h1>[^<]+<\/h1><p class="cw-subline" data-state="(ok|stale)">(<span class="cw-dot" aria-hidden="true"><\/span><span>Updated [^<]+<\/span><span aria-hidden="true">·<\/span>)?<span class="cw-date">[A-Z][a-z]+day, [A-Z][a-z]+ \d+<\/span><\/p><\/div><div class="cw-header-controls">/,path);
+  assert.doesNotMatch(header,/cw-eyebrow|<p>/,path);
+ }
+});
+test('UGC mode has its own capsule starting with UGC overview, and no Studio pages',()=>{
  const html=render('/ugc');
  assert.match(html,/data-mode="ugc"/);
  assert.equal(labels(html)[0],'UGC overview');
- for(const label of ['Overview','My content','Competitors','Decode','Ideas'])assert.ok(!labels(html).includes(label),label);
- assert.doesNotMatch(html,/YOUR CHANNELS/);
+ for(const label of ['Overview','Hot now','My content','Competitors','Leaderboard','Decode','Ideas'])assert.ok(!labels(html).includes(label),label);
+ assert.doesNotMatch(html,/>Channels</);
  assert.match(html,/<h1>UGC overview<\/h1>/);
+ assert.doesNotMatch(html,/class="cw-utility-nav"/,'the Studio-only utility links are not offered in UGC mode');
 });
 test('the switch marks the open mode and links to the other mode, not to a tab of this one',()=>{
  const base=switchOf(render('/wins')),ugc=switchOf(render('/ugc'));

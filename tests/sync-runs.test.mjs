@@ -223,7 +223,7 @@ test('Pruning drops only old free-work records; ledgers, claims, snapshots, mark
  const rows={
   'window:2026-09-01':old,'apify:frozen:2026-09-01':old,'oneup:2026-09-01:1':old,'ugc:2026-09-01:2':old,
   'window:2026-11-12':recent,'oneup:2026-11-12:1':recent,
-  'apify:cycle:2026-09-06':old,'transcripts:2026-09-01':old,'transcripts:on-demand:2026-09-01':old,'discovery:2026-09-01':old,'discovery:job:2026-09-01':old,
+  'apify:cycle:2026-09-01':old,'transcripts:2026-09-01':old,'transcripts:on-demand:2026-09-01':old,'discovery:2026-09-01':old,'discovery:job:2026-09-01':old,
   'youtube:units:2026-09-01':old,'decode-outside:tiktok:2026-09-01':old,'collect:abcdefgh12':old,'decode:week:2026-W36':old,'decode:week:2026-W36:7d':old,
   [RUN_MARK_PREFIX+'task-x']:old,'jev:health':old,'hot:health':old,'youtube:health':old,'decode-outside:health':old,[SYNC_HEALTH_ID]:old};
  for(const [id,at] of Object.entries(rows))d.sql.prepare("INSERT INTO daily_jobs (id,status,started_at) VALUES (?,'succeeded',?)").run(id,at);

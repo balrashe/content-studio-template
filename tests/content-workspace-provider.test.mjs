@@ -58,7 +58,7 @@ test('Unknown addresses get the not-found view inside the shell, retired ones la
   for(const path of ['/unknown','/posts/extra','/competitors/a/b','/settings'])assert.equal(section(path),'not-found',path);
   assert.equal(section('/themes'),'wins');assert.equal(section('/compare'),'leaderboard');assert.equal(section('/remakes'),'ideas');
   const html=renderToStaticMarkup(React.createElement(WorkspaceRoute,{path:'/unknown',fixture}));
-  assert.match(html,/<h1>Page not found<\/h1>/);assert.match(html,/aria-label="Workspace"/,'the sidebar is still there');
+  assert.match(html,/<h1>Page not found<\/h1>/);assert.match(html,/aria-label="Workspace"/,'the top bar is still there, so the nav is still the way out');
   assert.doesNotMatch(html,/studio-sidebar|Buy transcripts/,'the old shell is gone');
  }
  const html=renderToStaticMarkup(React.createElement(NotFound,{path:'/nope',fixture:false}));
@@ -86,9 +86,9 @@ test('Overview auxiliary links retain preview mode without expanding primary nav
   const suffix=fixture?'?fixture=handoff':'';
   assert.ok(html.includes(`href="/sources${suffix}"`));
   assert.ok(html.includes(`href="/trials${suffix}"`));
-  const nav=html.match(/<nav aria-label="Workspace"[^>]*>(.*?)<\/nav>/)?.[1];
-  // Ten Studio pages (New formats joined beside Decode on 2026-11-13); the UGC pages live in their own mode behind the switch.
-  assert.ok(nav);assert.equal([...nav.matchAll(/<a /g)].length,10);
+  const nav=html.match(/<nav class="cw-capsule" aria-label="Workspace"[^>]*>(.*?)<\/nav>/)?.[1];
+  // The capsule holds five pages; Sources and Trial reels are links in the settings menu, and the UGC pages live in their own mode behind the switch in that menu.
+  assert.ok(nav);assert.equal([...nav.matchAll(/<a /g)].length,5);
   assert.doesNotMatch(nav,/Trial reels/);
  }
 });

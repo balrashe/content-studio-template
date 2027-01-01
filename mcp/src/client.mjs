@@ -1,6 +1,5 @@
 // Thin fetch client for the Content Studio agent API. Header values are never logged or put in errors.
-export const DEFAULT_URL = 'https://your-worker.your-subdomain.workers.dev';
-export const REQUIRED_ENV = ['CF_AGENT_CLIENT_ID', 'CF_AGENT_CLIENT_SECRET', 'AGENT_API_KEY'];
+export const REQUIRED_ENV = ['STUDIO_URL', 'CF_AGENT_CLIENT_ID', 'CF_AGENT_CLIENT_SECRET', 'AGENT_API_KEY'];
 
 export class AgentError extends Error {
  constructor(message, {status = 0, code = 'error', retryAfter = null, cfCode = null, transient = false, preSend = false} = {}) {
@@ -51,7 +50,7 @@ export function createClient({env = process.env, fetchImpl = globalThis.fetch, t
  if (missing.length) {
   throw new AgentError(`Missing environment variables: ${missing.join(', ')}. Set them before starting (see docs/MCP.md).`, {code: 'config'});
  }
- const base = String(env.STUDIO_URL || DEFAULT_URL).replace(/\/+$/, '');
+ const base = String(env.STUDIO_URL).trim().replace(/\/+$/, '');
  const headers = {
   'CF-Access-Client-Id': env.CF_AGENT_CLIENT_ID.trim(),
   'CF-Access-Client-Secret': env.CF_AGENT_CLIENT_SECRET.trim(),

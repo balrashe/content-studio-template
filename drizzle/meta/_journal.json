@@ -141,6 +141,13 @@
       "when": 1794791996274,
       "tag": "0019_scrape_runs_started",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1795633052121,
+      "tag": "0020_cover_labels",
+      "breakpoints": true
     }
   ]
 }

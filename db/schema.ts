@@ -1,4 +1,4 @@
-import {sqliteTable,text,integer,real,index} from 'drizzle-orm/sqlite-core';
+import {sqliteTable,text,integer,real,index,primaryKey} from 'drizzle-orm/sqlite-core';
 export const creators=sqliteTable('creators',{id:text('id').primaryKey(),ideaOnly:integer('idea_only').notNull().default(0)});
 export const platformAccounts=sqliteTable('accounts',{id:text('id').primaryKey(),creator:text('creator').notNull(),handle:text('handle').notNull(),platform:text('platform').notNull(),tier:integer('tier').notNull(),own:integer('own').notNull().default(0),url:text('url')});
 export const sources=sqliteTable('sources',{id:text('id').primaryKey(),handle:text('handle').notNull(),platform:text('platform').notNull(),url:text('url'),enabled:integer('enabled').notNull().default(0),sourceRole:text('source_role').notNull().default('competitor'),sourceType:text('source_type').notNull().default('apify'),configEnabled:integer('config_enabled').notNull().default(0),lastTestedAt:text('last_tested_at'),lastError:text('last_error'),lastRunAt:text('last_run_at'),lastRunStatus:text('last_run_status'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull()});
@@ -67,3 +67,9 @@ export const outsideLabels=sqliteTable('outside_labels',{id:text('id').primaryKe
 // "how often Jev agreed with you" is measured on what Jev said before it learned from this verdict. `caption` is a short
 // excerpt used only as an example in the niche question.
 export const nicheVerdicts=sqliteTable('niche_verdicts',{id:text('id').primaryKey(),scope:text('scope').notNull(),platform:text('platform'),handle:text('handle'),videoId:text('video_id'),verdict:text('verdict').notNull(),jevProb:real('jev_prob'),caption:text('caption'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull()},t=>[index('niche_verdicts_updated').on(t.updatedAt)]);
+// Decode: what a discovered video's cover picture looks like, from Jev (lib/jev-cover.ts), one row per outside video id and label
+// version. Its own table and version so editing the cover questions never re-bills a text label. Probabilities are stored beside the
+// picks (`format_probs`, `clarity_probs` are JSON). A row with `missing_reason` and null answers records why a cover was not asked
+// (size outside 280..1568 px, not PNG/JPEG, link expired); null is unknown, never a guess. `src` is the cover link without its query,
+// so a missing row is tried again only when the video's cover link changes. `cost_usd` and `input_tokens` are null when unreported.
+export const coverLabels=sqliteTable('cover_labels',{postId:text('post_id').notNull(),labelVersion:integer('label_version').notNull(),src:text('src'),format:text('format'),formatProbs:text('format_probs'),hasFace:real('has_face'),hasHookText:real('has_hook_text'),clarity:real('clarity'),clarityProbs:text('clarity_probs'),faceBox:text('face_box'),faceBoxConfidence:real('face_box_confidence'),missingReason:text('missing_reason'),model:text('model'),inputTokens:integer('input_tokens'),costUsd:real('cost_usd'),labeledAt:text('labeled_at').notNull()},t=>[primaryKey({columns:[t.labelVersion,t.postId]})]);

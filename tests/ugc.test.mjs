@@ -79,7 +79,7 @@ test('TikTok, Instagram and YouTube rows carry the OneUp cover image, and a re-r
  for(const [i,thumb] of ['https://cdn.example/media/1','https://cdn.example/media/new.jpeg'].entries())
   await syncUgc(d.db,{ONEUP_API_KEY:'k'},{now:new Date(NOW.getTime()+i*8*3600000),accounts:[byId('tiktok-example_ugc_04')],client:fake({'/api/tiktok/posts|_678hu1PR7Ih3fYlRj7m8atCR1VrpPcWdFc6':ttRows(thumb),'/api/tiktok/overview|_678hu1PR7Ih3fYlRj7m8atCR1VrpPcWdFc6':samples.tiktok_overview})});
  assert.equal(d.sql.prepare('SELECT thumbnail FROM ugc_posts').get().thumbnail,'https://cdn.example/media/new.jpeg');
- assert.match(read('components/content-workspace/ugc.tsx'),/onError=\{e=>\{\(e\.target as HTMLImageElement\)\.style\.visibility='hidden'/);
+ assert.match(read('components/content-workspace/ugc.tsx'),/<RowThumb id=\{p\.id\} src=\{https\(p\.thumbnail\)\}/,'the row uses the shared picture, which swaps a failed image for the pastel');
 });
 
 test('summaries never turn a missing count into zero',()=>{

@@ -1,7 +1,7 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
 
-const PLACEHOLDER_DATABASE_ID =
+const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
 
 // Local D1 binding. The placeholder id below is what Miniflare hashes into the local database file
@@ -18,8 +18,8 @@ const localBindingConfig = {
   d1_databases: [
     {
       binding: d1,
-      database_name: "content-studio-local",
-      database_id: PLACEHOLDER_DATABASE_ID,
+      database_name: "site-creator-d1",
+      database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
     },
   ],
 };

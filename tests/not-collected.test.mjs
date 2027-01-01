@@ -35,6 +35,6 @@ test('the Creator list and the Leaderboard list them with the reason',()=>{
  assert.doesNotMatch(text(list),/\b1 posts ranked/);
  const board=text(renderToStaticMarkup(React.createElement(Leaderboard,props)));
  assert.match(board,/1 ranked · 2 listed/);
- assert.match(board,/LISTED, NOT RANKED/);
+ assert.match(board,/Not ranked/);
  for(const c of ['example_creator_seven','example_creator_six'])assert.match(board,new RegExp(c+' Competitor .*?'+NOT_COLLECTED.replace(/[.]/g,'\\.')));
 });

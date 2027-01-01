@@ -23,6 +23,7 @@ import {priorBaselines,ratio} from './metrics.ts';
 import {baselineInput} from './model.ts';
 import {compact} from './format.ts';
 import {groupCrossPosts} from './cross-posts.ts';
+import {POST_THUMB_SQL} from './thumb-fetch.ts';
 
 type Env=Record<string,string|undefined>;
 type Fetcher=(input:string,init?:RequestInit)=>Promise<Response>;
@@ -517,8 +518,12 @@ export type ViralVideo={id:string;kind:ViralKind;platform:string;creator:string;
  /** Views per hour between posting and the read that counted them. */
  per_hour:number;
  /** Jev's fit for YouTube results (geometric mean of its two answers); null for posts, which carry their own labels elsewhere. */
- fit:number|null;theme:string|null};
-export type DiscoveredRow={id:string;platform:string;handle:string;url:string;published_at:string;observed_at:string;views:number|null;caption:string|null;sponsored:number};
+ fit:number|null;theme:string|null;
+ /** The stored picture link, or null. The page never loads it: it asks /api/thumb by `id`, and a YouTube video needs none (its picture follows from the id). */
+ thumbnail:string|null};
+export type DiscoveredRow={id:string;platform:string;handle:string;url:string;published_at:string;observed_at:string;views:number|null;caption:string|null;sponsored:number;
+ /** The cover link inside the stored payload (TikTok's, or Instagram's `displayUrl`); absent on a row read without it. */
+ thumb?:string|null};
 
 /**
  * The stored videos the viral list is built from, besides competitor posts: unpaid discovered posts over the view floor and the
@@ -527,10 +532,23 @@ export type DiscoveredRow={id:string;platform:string;handle:string;url:string;pu
  */
 export async function readViralRows(db:D1Database,since:string,missingTable:(e:unknown)=>{results:DiscoveredRow[]}){
  const [discovered,youtube]=await Promise.all([
-  db.prepare("SELECT id,platform,handle,url,published_at,observed_at,views,caption,sponsored FROM discovered_posts WHERE views>=? AND published_at>=? AND search_kind<>'finder'").bind(config.viral_min_views,since).all<DiscoveredRow>().catch(missingTable),
+  db.prepare("SELECT id,platform,handle,url,published_at,observed_at,views,caption,sponsored,COALESCE(NULLIF(json_extract(payload,'$.videoMeta.coverUrl'),''),NULLIF(json_extract(payload,'$.video.cover'),''),NULLIF(json_extract(payload,'$.displayUrl'),'')) AS thumb FROM discovered_posts WHERE views>=? AND published_at>=? AND search_kind<>'finder'").bind(config.viral_min_views,since).all<DiscoveredRow>().catch(missingTable),
   db.prepare("SELECT payload,jev,fetched_at FROM hot_items WHERE source='youtube' AND published_at>=?").bind(since).all<{payload:string;jev:string|null;fetched_at:string}>()
  ]);
  return {discovered:discovered.results,youtube:youtube.results};
+}
+
+/**
+ * Fills in the stored picture link of the viral videos that are stored posts. The hot read keeps only each post's caption (it is
+ * read for its title), so the link is looked up here for the few videos that are shown, in one statement. The page never loads
+ * the link: it only needs to know a picture exists, and asks /api/thumb by id. A failed read leaves them without one.
+ */
+export async function viralThumbnails(db:D1Database,viral:ViralVideo[]):Promise<ViralVideo[]>{
+ const ids=viral.filter(v=>(v.kind==='own'||v.kind==='competitor')&&v.platform!=='YouTube').map(v=>v.id);
+ if(!ids.length)return viral;
+ const rows=await db.prepare(`SELECT id,${POST_THUMB_SQL} AS u FROM posts WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids)).all<{id:string;u:unknown}>().catch(()=>({results:[] as {id:string;u:unknown}[]}));
+ const byId=new Map(rows.results.filter(r=>typeof r.u==='string'&&r.u).map(r=>[r.id,r.u as string]));
+ return viral.map(v=>byId.has(v.id)?{...v,thumbnail:byId.get(v.id)!}:v);
 }
 
 /**
@@ -547,12 +565,12 @@ export function viralVideos(input:{posts:Post[];discovered:DiscoveredRow[];youtu
   const read=readAt&&Number.isFinite(Date.parse(readAt))?Date.parse(readAt):t;
   out.push({...v,age_hours:age,per_hour:v.views/Math.max(1,(read-published)/3600000)});
  };
- for(const p of input.posts)if(!p.example&&!p.sponsored&&typeof p.views==='number')add({id:p.id,kind:p.own?'own':'competitor',platform:p.platform,creator:p.creator,title:titleOf(p),url:p.url,views:p.views,published_at:p.published_at,fit:null,theme:null},p.observed_at??null);
- for(const d of input.discovered)if(!d.sponsored&&typeof d.views==='number')add({id:'discovered:'+d.id,kind:'discovered',platform:d.platform,creator:d.handle,title:d.caption?.split('\n').find(l=>l.trim())?.trim().slice(0,200)||'No caption collected',url:d.url,views:d.views,published_at:d.published_at,fit:null,theme:null},d.observed_at);
+ for(const p of input.posts)if(!p.example&&!p.sponsored&&typeof p.views==='number')add({id:p.id,kind:p.own?'own':'competitor',platform:p.platform,creator:p.creator,title:titleOf(p),url:p.url,views:p.views,published_at:p.published_at,fit:null,theme:null,thumbnail:null},p.observed_at??null);
+ for(const d of input.discovered)if(!d.sponsored&&typeof d.views==='number')add({id:'discovered:'+d.id,kind:'discovered',platform:d.platform,creator:d.handle,title:d.caption?.split('\n').find(l=>l.trim())?.trim().slice(0,200)||'No caption collected',url:d.url,views:d.views,published_at:d.published_at,fit:null,theme:null,thumbnail:d.thumb??null},d.observed_at);
  for(const r of input.youtube){
   const x=JSON.parse(r.payload) as HotItem;const j=parseJev(r.jev);const current=j&&!needsScore(x,j)?j:null;
   if(x.score===null)continue;
-  add({id:x.id,kind:'youtube',platform:'YouTube',creator:x.publisher??'YouTube',title:x.title,url:x.url,views:x.score,published_at:x.published_at,fit:current?Math.sqrt(current.in_niche*current.short_video):null,theme:current?.theme_id?taxonomy.find(t=>t.id===current.theme_id)?.label??null:null},r.fetched_at);
+  add({id:x.id,kind:'youtube',platform:'YouTube',creator:x.publisher??'YouTube',title:x.title,url:x.url,views:x.score,published_at:x.published_at,fit:current?Math.sqrt(current.in_niche*current.short_video):null,theme:current?.theme_id?taxonomy.find(t=>t.id===current.theme_id)?.label??null:null,thumbnail:null},r.fetched_at);
  }
  const seen=new Set<string>();
  return out.filter(v=>{const k=v.url??v.id;if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>b.per_hour-a.per_hour);

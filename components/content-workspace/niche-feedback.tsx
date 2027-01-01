@@ -2,8 +2,9 @@
 import {useState} from 'react';
 import {api,failureText} from '@/lib/client-api';
 import {agreementLine,bestCutLine,ownerPill} from '@/lib/content-workspace/niche-copy';
-import {bandOf,creatorKey,creatorVerdictId,excerpt,videoVerdictId,VERDICT_WORDS,type Book,type NicheSummary,type NicheVerdict,type Owner,type Reviewable} from '@/lib/niche-feedback';
-import {Card,CardTitle,Dot,Empty,Notice,usePaged,useToast} from './ui';
+import {creatorKey,creatorVerdictId,excerpt,videoVerdictId,VERDICT_WORDS,type Book,type NicheSummary,type NicheVerdict,type Owner,type Reviewable} from '@/lib/niche-feedback';
+import {Sheet,SheetContent,SheetDescription,SheetHeader,SheetTitle} from '@/components/ui/sheet';
+import {Dot,Empty,Notice,RowThumb,usePaged,useToast} from './ui';
 import type {Platform} from '@/lib/content-workspace/model';
 import './niche.css';
 
@@ -40,11 +41,17 @@ export type NicheActions=ReturnType<typeof useNicheActions>;
  * The two answers for one creator or video. A pressed button is your current word; pressing it again undoes it.
  * `menu` folds the buttons behind one "Your call" control so a table row stays one line; `inline` shows them open.
  */
-export function NicheMark({subject,book,actions,variant='menu',creatorOnly=false,live=true}:{subject:NicheSubject;book:Book;actions:NicheActions;variant?:'menu'|'inline';creatorOnly?:boolean;live?:boolean}){
+export function NicheMark({subject,book,actions,variant='menu',creatorOnly=false,live=true}:{subject:NicheSubject;book:Book;actions:NicheActions;variant?:'menu'|'inline'|'compact';creatorOnly?:boolean;live?:boolean}){
  const platforms=subject.platforms?.length?subject.platforms:[subject.platform];
  const cids=platforms.map(p=>creatorVerdictId(p,subject.creator)),vid=subject.videoId?videoVerdictId(subject.videoId):null;
  const creator=platforms.map(p=>book.creators.get(creatorKey(p,subject.creator))).find(Boolean)??null,video=!creatorOnly&&subject.videoId?book.videos.get(subject.videoId)??null:null;
  if(!live)return null;
+ // Two plain buttons for one table row: they speak for this video (or the creator when there is no video id). A creator-wide word lives in the creators table.
+ if(variant==='compact'){
+  const scope=!creatorOnly&&subject.videoId?'video':'creator',own=scope==='video'?video:null,effective=own??creator,ids=scope==='video'?[vid!]:cids;
+  return <span className="nm-compact" role="group" aria-label={`Your call on ${subject.creator}`}>{(['in','out'] as NicheVerdict[]).map(v=><button key={v} type="button" className={'cw-button cw-small nm-btn nm-'+v} aria-pressed={effective===v} disabled={!!actions.busy}
+   title={effective===v?'Press again to undo':undefined} onClick={()=>own===v||(scope==='creator'&&creator===v)?void actions.clear(ids):void actions.mark(subject,scope,v)}>{v==='in'?'In niche':'Not my niche'}</button>)}</span>;
+ }
  const group=(scope:'creator'|'video',label:string,current:NicheVerdict|null,ids:string[])=><div className="nm-group" role="group" aria-label={label} key={scope}>
   <span className="nm-scope">{label}</span>
   {(['in','out'] as NicheVerdict[]).map(v=><button key={v} type="button" className={'cw-button cw-small nm-btn nm-'+v} aria-pressed={current===v} disabled={!!actions.busy}
@@ -59,56 +66,73 @@ export function NicheMark({subject,book,actions,variant='menu',creatorOnly=false
 /** What Jev said, in words: the percentage, or the plain fact that it was not asked. */
 const jevSaid=(p:number|null)=>p===null?'Jev had not been asked':`Jev said ${Math.round(p*100)}% in your niche`;
 
-export type ReviewItem=Reviewable&{subject:NicheSubject;where:string};
+/** `postId`, `thumbnail` and `url` let the row show the video itself: a caption alone is not enough to judge a niche. */
+export type ReviewItem=Reviewable&{subject:NicheSubject;where:string;postId?:string;thumbnail?:string|null;url?:string|null};
 
-/** The panel: videos Jev is unsure about, the verdicts so far with undo, how often Jev agreed, and the cut. */
-export function NichePanel({niche,items,passed,book,actions,live}:{niche:NicheSummary|null;items:ReviewItem[];
+type PanelProps={niche:NicheSummary|null;items:ReviewItem[];
  /** Videos Jev left out only because it judged them not about the niche, closest to the line first, so a wrong "no" can be put right. */
- passed:ReviewItem[];book:Book;actions:NicheActions;live:boolean}){
+ passed:ReviewItem[];book:Book;actions:NicheActions;live:boolean};
+
+/** One video or creator awaiting the owner's word: its picture (a link to the video), who, a caption excerpt, what Jev said, and the two buttons. */
+function ReviewRow({i,book,actions}:{i:ReviewItem;book:Book;actions:NicheActions}){
+ const thumb=<RowThumb id={i.postId??i.id} src={i.thumbnail} platform={i.platform} url={i.url} alt={i.creator}/>;
+ return <li className="nm-row">
+  <div className="nm-video">{i.url?<a className="nm-thumb" href={i.url} target="_blank" rel="noreferrer" aria-label={`Watch ${i.creator}'s video in a new tab`}>{thumb}</a>:<span className="nm-thumb">{thumb}</span>}
+   <div className="nm-who"><span><Dot platform={i.platform as Platform}/> <b>{i.creator}</b></span><small>{i.where}</small><span className="nm-caption">{excerpt(i.caption,140)||'No caption collected'}</span><small>{jevSaid(i.aiTech)}</small>
+    {i.url&&<a className="nm-watch" href={i.url} target="_blank" rel="noreferrer">Watch video ↗</a>}</div></div>
+  <NicheMark subject={i.subject} book={book} actions={actions} variant="inline"/></li>;
+}
+
+/**
+ * The body of the "Teach niche" sheet. The unsure queue comes first because one answer there teaches Jev the most; agreement, the cut,
+ * the examples Jev is shown and the verdict list sit under a collapsed Advanced, each with at most one line of words.
+ */
+export function NichePanel({niche,items,passed,book,actions,live}:PanelProps){
  const [draft,setDraft]=useState<number|null>(null);
  const queue=usePaged(items,6),list=usePaged(niche?.verdicts??[],8),missed=usePaged(passed,6);
  if(!live)return null;
- if(!niche)return <Card className="nm-panel"><CardTitle eyebrow="NICHE FEEDBACK" title="Teach Jev your niche"/><Empty>The niche answers are not available yet. Reload the page; if this stays, the database needs its latest update.</Empty></Card>;
- const cut=draft??niche.cut,band=bandOf(cut),a=niche.agreement,ex=niche.examples,pct=(x:number)=>Math.round(x*100)+'%';
- const verdictRows=list.shown;
- return <Card className="nm-panel">
-  <div className="dc-head"><CardTitle eyebrow="NICHE FEEDBACK" title="Teach Jev your niche"/></div>
-  <p className="nm-note">Say “In my niche” or “Not my niche” on a creator or a single video, anywhere you see one. Your answer wins over Jev straight away and costs nothing: a creator you reject is left out and Jev is not asked about them again. Your recent answers are also shown to Jev as examples, so its unsure answers improve.</p>
+ if(!niche)return <div className="nm-panel"><Empty>Niche answers are not available yet. Reload the page.</Empty></div>;
+ const cut=draft??niche.cut,a=niche.agreement,ex=niche.examples,pct=(x:number)=>Math.round(x*100)+'%';
+ return <div className="nm-panel">
   {actions.error&&<Notice onDismiss={actions.clearError}>{actions.error}</Notice>}
   <section aria-labelledby="nm-unsure"><h3 id="nm-unsure" className="nm-h">Jev is unsure ({items.length})</h3>
-   {items.length?<><p className="nm-note">Closest to the cut first: one answer here teaches Jev the most. Jev put each between {pct(band.no)} and {pct(band.yes)} in your niche.</p>
-    <ul className="nm-list">{queue.shown.map(i=><li key={i.id} className="nm-row">
-     <div className="nm-who"><Dot platform={i.platform as Platform}/> <b>{i.creator}</b> <small>{i.where}</small><span className="nm-caption">{excerpt(i.caption,140)||'No caption collected'}</span><small>{jevSaid(i.aiTech)}</small></div>
-     <NicheMark subject={i.subject} book={book} actions={actions} variant="inline"/></li>)}</ul>{queue.more}</>
-    :<p className="nm-note">Nothing is waiting. Videos show up here when Jev puts one close to the line and you have not decided it.</p>}
-   {passed.length>0&&<details className="nm-missed"><summary>Jev left {passed.length} out as not your niche. Check its &quot;no&quot; answers.</summary>
-    <p className="nm-note">These passed every other check (English, a person talking, not a skit) and failed only on the niche question, highest first. If Jev got one wrong, say so.</p>
-    <ul className="nm-list">{missed.shown.map(i=><li key={i.id} className="nm-row">
-     <div className="nm-who"><Dot platform={i.platform as Platform}/> <b>{i.creator}</b> <small>{i.where}</small><span className="nm-caption">{excerpt(i.caption,140)||'No caption collected'}</span><small>{jevSaid(i.aiTech)}</small></div>
-     <NicheMark subject={i.subject} book={book} actions={actions} variant="inline"/></li>)}</ul>{missed.more}</details>}
+   {items.length?<><ul className="nm-list">{queue.shown.map(i=><ReviewRow key={i.id} i={i} book={book} actions={actions}/>)}</ul>{queue.more}</>
+    :<p className="nm-note">Nothing is waiting.</p>}
+   {passed.length>0&&<details className="nm-missed"><summary>Jev left {passed.length} out as not your niche</summary>
+    <ul className="nm-list">{missed.shown.map(i=><ReviewRow key={i.id} i={i} book={book} actions={actions}/>)}</ul>{missed.more}</details>}
   </section>
-  <section aria-labelledby="nm-agree"><h3 id="nm-agree" className="nm-h">How often Jev agreed with you</h3>
-   <p className={'nm-big'+(a.enough?'':' nm-muted')}>{agreementLine(niche)}</p>
-   {a.unasked>0&&<p className="nm-note">{a.unasked} of your {a.total} verdicts came before Jev had been asked, so they are not counted either way.</p>}
-  </section>
-  <section aria-labelledby="nm-cut"><h3 id="nm-cut" className="nm-h">The cut</h3>
-   <p className="nm-note">Jev counts a video as in your niche from {pct(cut)}. Between {pct(band.no)} and {pct(band.yes)} it is shown as unsure. You can move the cut between {pct(niche.bounds.min)} and {pct(niche.bounds.max)}.</p>
-   <div className="nm-cut"><label htmlFor="nm-cut-input">Cut {pct(cut)}</label><input id="nm-cut-input" type="range" min={niche.bounds.min} max={niche.bounds.max} step={niche.bounds.step} value={cut} onChange={e=>setDraft(Number(e.target.value))} disabled={!!actions.busy}/>
-    <button type="button" className="cw-button cw-small cw-primary" disabled={!!actions.busy||draft===null||draft===niche.cut} onClick={()=>void actions.setCut(draft!).then(()=>setDraft(null))}>Use this cut</button>
-    {niche.cut!==niche.default_cut&&<button type="button" className="cw-button cw-small" disabled={!!actions.busy} onClick={()=>void actions.setCut(niche.default_cut).then(()=>setDraft(null))}>Back to {pct(niche.default_cut)}</button>}</div>
-   <p className="nm-note">{bestCutLine(niche)}</p>
-   {niche.suggestion&&<button type="button" className="cw-button cw-small" disabled={!!actions.busy||niche.suggestion.cut===niche.cut} onClick={()=>void actions.setCut(niche.suggestion!.cut)}>Use {pct(niche.suggestion.cut)}</button>}
-  </section>
-  <section aria-labelledby="nm-ex"><h3 id="nm-ex" className="nm-h">What Jev is shown</h3>
-   <p className="nm-note">{ex.sent?`Jev's niche question carries ${ex.sent} of your verdicts as examples (${ex.sent/2} in, ${ex.sent/2} not), at most ${ex.max}, newest first. When they change, only answers Jev was unsure about are asked again, a few at a time each hour.`
-    :`Jev is shown no examples yet. It needs at least one “In my niche” and one “Not my niche” verdict that has a caption; you have ${ex.yes} and ${ex.no}.`}</p>
-  </section>
-  <section aria-labelledby="nm-verdicts"><h3 id="nm-verdicts" className="nm-h">Your verdicts ({niche.verdicts.length})</h3>
-   {verdictRows.length?<><ul className="nm-list">{verdictRows.map(v=><li key={v.id} className="nm-row">
-    <div className="nm-who"><span className={'nm-pill nm-pill-'+v.verdict}>{VERDICT_WORDS[v.verdict]}</span> <b>{v.handle?'@'+v.handle:'unknown'}</b> <small>{v.platform} · {v.scope==='creator'?'all their videos':'one video'}</small>
-     {v.scope==='video'&&v.caption&&<span className="nm-caption">{excerpt(v.caption,120)}</span>}<small>{jevSaid(v.jev_prob)} when you decided</small></div>
-    <button type="button" className="cw-button cw-small" disabled={!!actions.busy} onClick={()=>void actions.clear(v.id)} aria-label={`Undo your verdict on ${v.handle??'this video'}`}>Undo</button></li>)}</ul>{list.more}</>
-    :<p className="nm-note">No verdicts yet. Your first one is one click on any creator or video.</p>}
-  </section>
- </Card>;
+  <details className="nm-adv"><summary>Advanced</summary>
+   <section aria-labelledby="nm-agree"><h3 id="nm-agree" className="nm-h">Agreement</h3>
+    <p className={'nm-big'+(a.enough?'':' nm-muted')} title={a.unasked>0?`${a.unasked} of your ${a.total} verdicts came before Jev was asked and are not counted.`:undefined}>{agreementLine(niche)}</p>
+   </section>
+   <section aria-labelledby="nm-cut"><h3 id="nm-cut" className="nm-h">Cut</h3>
+    <div className="nm-cut"><label htmlFor="nm-cut-input">Cut {pct(cut)}</label><input id="nm-cut-input" type="range" min={niche.bounds.min} max={niche.bounds.max} step={niche.bounds.step} value={cut} onChange={e=>setDraft(Number(e.target.value))} disabled={!!actions.busy}/>
+     <button type="button" className="cw-button cw-small cw-primary" disabled={!!actions.busy||draft===null||draft===niche.cut} onClick={()=>void actions.setCut(draft!).then(()=>setDraft(null))}>Use this cut</button>
+     {niche.cut!==niche.default_cut&&<button type="button" className="cw-button cw-small" disabled={!!actions.busy} onClick={()=>void actions.setCut(niche.default_cut).then(()=>setDraft(null))}>Back to {pct(niche.default_cut)}</button>}</div>
+    <p className="nm-note">{bestCutLine(niche)}</p>
+    {niche.suggestion&&<button type="button" className="cw-button cw-small" disabled={!!actions.busy||niche.suggestion.cut===niche.cut} onClick={()=>void actions.setCut(niche.suggestion!.cut)}>Use {pct(niche.suggestion.cut)}</button>}
+   </section>
+   <section aria-labelledby="nm-ex"><h3 id="nm-ex" className="nm-h">What Jev is shown</h3>
+    <p className="nm-note">{ex.sent?`${ex.sent} of your verdicts as examples (${ex.sent/2} in, ${ex.sent/2} not), at most ${ex.max}.`:`No examples yet: needs one in and one not with a caption (you have ${ex.yes} and ${ex.no}).`}</p>
+   </section>
+   <section aria-labelledby="nm-verdicts"><h3 id="nm-verdicts" className="nm-h">Your verdicts ({niche.verdicts.length})</h3>
+    {list.shown.length?<><ul className="nm-list">{list.shown.map(v=><li key={v.id} className="nm-row">
+     <div className="nm-who"><span className={'nm-pill nm-pill-'+v.verdict}>{VERDICT_WORDS[v.verdict]}</span> <b>{v.handle?'@'+v.handle:'unknown'}</b> <small>{v.platform} · {v.scope==='creator'?'all their videos':'one video'}</small>
+      {v.scope==='video'&&v.caption&&<span className="nm-caption">{excerpt(v.caption,120)}</span>}<small>{jevSaid(v.jev_prob)} when you decided</small></div>
+     <button type="button" className="cw-button cw-small" disabled={!!actions.busy} onClick={()=>void actions.clear(v.id)} aria-label={`Undo your verdict on ${v.handle??'this video'}`}>Undo</button></li>)}</ul>{list.more}</>
+     :<p className="nm-note">No verdicts yet.</p>}
+   </section>
+  </details>
+ </div>;
+}
+
+/**
+ * "Teach niche" as a side sheet, opened from the toolbar. The sheet is the shared one (components/ui/sheet.tsx); the title is
+ * its accessible name and the description is read by screen readers only, so the visible sheet is the queue and nothing else.
+ */
+export function NicheSheet({open,onOpenChange,...panel}:PanelProps&{open:boolean;onOpenChange:(open:boolean)=>void}){
+ return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent className="nm-sheet w-full sm:max-w-xl">
+  <SheetHeader className="nm-sheet-head"><SheetTitle>Teach niche</SheetTitle><SheetDescription className="sr-only">Say whether a creator or video is in your niche.</SheetDescription></SheetHeader>
+  <div className="nm-sheet-body">{open&&<NichePanel {...panel}/>}</div>
+ </SheetContent></Sheet>;
 }

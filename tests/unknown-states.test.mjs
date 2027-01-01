@@ -18,10 +18,11 @@ test('Overview totals count only measured posts and say how many',async()=>{
  const {Overview}=await vite.ssrLoadModule('/components/content-workspace/panels.tsx');
  const posts=[...own.slice(0,3).map(p=>({...p,views:1000,likes:50})),{...own[3],views:null,likes:null}];
  const html=text(renderToStaticMarkup(React.createElement(Overview,props(posts))));
- assert.match(html,/VIEWS ON THESE POSTS 3,000 lifetime · 3 of 4 posts measured/);
- assert.match(html,/LIKES ON THESE POSTS 150 3 of 4 posts measured · 5\.0% of views where both are known/);
+ // The compact label stays on the card; the long form sits in the card's Info (the "i" is its summary).
+ assert.match(html,/VIEWS ON THESE POSTS 3,000 3 of 4 measured i lifetime · 3 of 4 posts measured/);
+ assert.match(html,/LIKES ON THESE POSTS 150 3 of 4 measured i 3 of 4 posts measured · 5\.0% of views where both are known/);
  const none=text(renderToStaticMarkup(React.createElement(Overview,props(own.slice(0,2).map(p=>({...p,views:null,likes:null}))))));
- assert.match(none,/VIEWS ON THESE POSTS — lifetime · none of 2 posts measured yet, so unknown, not zero/);
+ assert.match(none,/VIEWS ON THESE POSTS — none measured i lifetime · none of 2 posts measured yet, so unknown, not zero/);
 });
 
 test('My content platform totals say how many posts were measured; an all-unknown platform is a dash',async()=>{

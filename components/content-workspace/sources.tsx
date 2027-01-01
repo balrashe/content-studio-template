@@ -33,12 +33,12 @@ export function Sources({posts,onChanged,loading}:{posts:ContentPost[];onChanged
  useEffect(()=>{void load();},[load]);
  // Turning a source off stops the sync reading its scrape. It never deletes a collected post.
  async function toggle(s:Source){setPending(s.id);setRowError(null);try{const d=await api<{source?:Source}>('/api/sources',{method:'POST',json:{id:s.id,enabled:!s.enabled}},'The change');if(!d.source)throw new Error('The source was not changed.');const next=d.source;setSources(cur=>cur?.map(x=>x.id===next.id?next:x)??cur);toast(`@${s.handle} on ${s.platform} turned ${next.enabled?'on':'off'}.`);onChanged();}catch(e){setRowError({id:s.id,text:failureText(e,'The source was not changed.')});}finally{setPending(null);}}
- function exportCsv(){const url=URL.createObjectURL(new Blob(['﻿'+postsCsv(posts)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='your_handle-posts.csv';a.click();URL.revokeObjectURL(url);setExported(`${posts.length} rows exported. Missing values are written as “Missing”, never 0.`);}
+ function exportCsv(){const url=URL.createObjectURL(new Blob(['﻿'+postsCsv(posts)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='studio-posts.csv';a.click();URL.revokeObjectURL(url);setExported(`${posts.length} rows exported. Missing values are written as “Missing”, never 0.`);}
  const on=sources?.filter(s=>s.enabled).length??0,attention=sources?.filter(s=>s.enabled&&s.last_error).length??0;
  return <>
   <Card className="sr-card">
    <div className="sr-card-head"><CardTitle eyebrow="COLLECTION" title="Data sources"/>{sources&&<span className="cw-pill">{on} on · {sources.length-on} off{attention?` · ${attention} need attention`:''}</span>}</div>
-   <p className="sr-note">Saved Apify tasks scrape each account daily. Refresh re-reads the last finished scrape; it never starts one and never costs anything. Turning a source off stops it being read. It never deletes a post.</p>
+   <p className="sr-note">Your saved Apify tasks scrape on the schedule you set in Apify, and Apify bills those runs. Refresh only re-reads the last finished scrape; it never starts one. Scrape now on Overview does start paid runs, after showing you the price. Turning a source off stops it being read. It never deletes a post.</p>
    {error?<div className="cw-error" role="alert">{error}<button className="cw-link" onClick={()=>void load()}>Try again</button></div>
    :!sources?<Skeleton/>
    :!sources.length?<Empty>No sources are configured yet. Add a competitor below, or check config/sources.json.</Empty>

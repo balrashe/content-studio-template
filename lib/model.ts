@@ -4,26 +4,8 @@ import {compact,num as count} from './format.ts';
 export {median};
 export type Platform = 'Instagram' | 'TikTok' | 'YouTube' | 'Facebook';
 export type Account = {id:string; creator:string; handle:string; platform:Platform; tier:number; own:boolean; ideaOnly?:boolean; url:string|null};
-const account=(creator:string,handle:string,platform:Platform,tier:number,own=false,url:string|null=null,ideaOnly=false):Account=>({id:`${creator}-${platform}`,creator,handle,platform,tier,own,url,ideaOnly});
-export const accounts:Account[]=[
- // YOUR accounts. Replace `your_handle` with your real handle and edit the profile URLs. The saved Apify tasks that
- // collect them are named in config/sources.json (task_env), and the two files must list the same accounts.
- account('your_handle','your_handle','Instagram',0,true,'https://www.instagram.com/your_handle/'),account('your_handle','your_handle','TikTok',0,true,'https://www.tiktok.com/@your_handle'),account('your_handle','your_handle','YouTube',0,true,'https://www.youtube.com/@your_handle'),account('your_handle','your_handle','Facebook',0,true,'https://www.facebook.com/your_handle'),
- // COMPETITORS (the watchlist). These three are FAKE examples: delete them and add real creators. Tier 1 is scraped
- // daily, tier 2 only in the weekly pass (config/sources.json maps each account to its saved task).
- // tests/scrape-window.test.mjs keeps this list and config/sources.json in step.
- account('example_creator_one','example_creator_one','Instagram',1,false,'https://www.instagram.com/example_creator_one/'),account('example_creator_one','example_creator_one','TikTok',1),
- account('example_creator_two','example_creator_two','Instagram',1),account('example_creator_two','example_creator_two','TikTok',2),
- account('example_creator_three','example_creator_three','Instagram',2,false,'https://www.instagram.com/example_creator_three/'),
- // An idea-only source: studied for ideas, never remade (ideaOnly = the last argument).
- account('example_creator_four','example_creator_four','Instagram',1,false,null,true),
-];
-/**
- * Creators you took off the watchlist, by handle (the same as the creator name). Removing their accounts above stops collection, but their
- * stored posts outlive the accounts (nothing is ever deleted), so every list, ranking and recommendation drops them here too. The one entry is a fake example that tests/retired-creators.test.mjs relies on; replace it with your own retired handles.
- * Reads of one named post or account (the drawer, the film list, ingest) still find them.
- */
-export const retiredCreators:readonly string[]=['example_retired_creator'];
+import {account,accounts,retiredCreators,xWatch} from './roster.ts';
+export {accounts,retiredCreators,xWatch};
 const retiredSet=new Set(retiredCreators.map(c=>c.toLowerCase()));
 export const isRetired=(creator:string|null|undefined)=>!!creator&&retiredSet.has(creator.toLowerCase());
 /**
@@ -39,7 +21,6 @@ export function mergeAccounts(extra:Account[]):Account[]{
  const known=new Set(accounts.map(a=>a.id));
  return [...accounts,...extra.filter(a=>!known.has(a.id))];
 }
-export const xWatch=['example_x_account_one','example_x_account_two','example_x_account_three'];
 // One cue of a spoken transcript. `start`/`end` are seconds from the top of the video.
 export type TranscriptSegment={start:number;end:number;text:string};
 /** Which verified Apify transcript actor produced a script, or `manual` when a human pasted it. */

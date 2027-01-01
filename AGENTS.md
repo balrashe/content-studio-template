@@ -65,8 +65,8 @@ Local data lives in `.wrangler/state/v3/d1` and survives restarts.
 
 | You want to change | Edit this | Notes |
 | --- | --- | --- |
-| Your accounts and competitors | `config/sources.json`, `lib/model.ts` | see `docs/SETUP.md`, "Add your accounts and competitors" |
-| The studio time zone | `STUDIO_TZ` in `lib/window.ts` | default `America/New_York` |
+| Your accounts and competitors | `config/sources.json`, `lib/roster.ts` | see `docs/SETUP.md`, "Add your accounts and competitors" |
+| The studio time zone | `STUDIO_TZ` in `lib/settings.ts` | default `America/New_York` |
 | Which niche the labels and ranking target | `lib/themes.ts`, `lib/jev*.ts`, `config/*.json` | see the README section "Niche defaults" |
 | Paid features | `wrangler.jsonc` `vars` | all ship "0" |
 

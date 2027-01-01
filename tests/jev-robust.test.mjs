@@ -124,7 +124,9 @@ test('The pool keeps a fixed number in flight and keeps each outcome on its own'
 test('Each call has its own timeout, so one hung request cannot eat the run, and a timeout is transient',async()=>{
  const hang=(url,init)=>new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(init.signal.reason)));
  const started=Date.now();
- const e=await J.askJev({},'k',{fetcher:hang,timeoutMs:50}).catch(x=>x);
+ // AbortSignal.timeout does not keep Node running by itself, so hold it open while the fake request hangs.
+ const alive=setInterval(()=>{},1000);
+ const e=await J.askJev({},'k',{fetcher:hang,timeoutMs:50}).catch(x=>x).finally(()=>clearInterval(alive));
  assert.ok(Date.now()-started<2000);
  assert.ok(e instanceof J.JevError);
  assert.match(e.message,/timed out after/);

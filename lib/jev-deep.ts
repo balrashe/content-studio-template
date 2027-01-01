@@ -19,6 +19,7 @@ import {askJev,badShape,billedTokens,costTotal,errorText,hashOf,isCurrent,pool,r
 import type {LabelRow} from './label-rows.ts';
 import {bandOf,needsReask,NICHE_CUT_DEFAULT,ownerOf,OWNER_OUT_REASON,REASK_PER_RUN,withExamples,type NicheExamples,type Owner} from './niche-feedback.ts';
 import {readNiche,type NicheState} from './niche-store.ts';
+import {WIDE_QUESTIONS} from './jev-wide.ts';
 
 type Env=Record<string,string|undefined>;
 type Fetcher=(input:string,init?:RequestInit)=>Promise<Response>;
@@ -165,14 +166,15 @@ export function readDeepAnswers(body:{model:string;answers?:Record<string,Answer
  * image the state names it and the image goes in `assets`; TypeSafe marks images experimental, so a refused image
  * (a 400 about this input) is retried once on the text alone and any other failure stands.
  */
-/** The deep questions, with your niche examples in the niche question when the owner has given both a yes and a no. */
-export const deepQuestions=(niche?:NicheExamples|null,o:{transcript?:boolean}={})=>{
+/** The deep questions, with the owner's niche examples in the niche question when he has given both a yes and a no. */
+export const deepQuestions=(niche?:NicheExamples|null,o:{transcript?:boolean;wide?:boolean}={})=>{
  const {dropoff_risk,...rest}=DEEP_QUESTIONS;
  // Without a script there is nothing to judge, so the question is not asked: it only ever answered "cannot tell" and still cost tokens.
- return {...rest,ai_tech:withExamples(DEEP_QUESTIONS.ai_tech,niche),...(o.transcript===false?{}:{dropoff_risk})};
+ // `wide` adds the two wide questions (lib/jev-wide.ts) to the same request, since they read the same state. Left out, the request is what it was before they existed.
+ return {...rest,ai_tech:withExamples(DEEP_QUESTIONS.ai_tech,niche),...(o.transcript===false?{}:{dropoff_risk}),...(o.wide?WIDE_QUESTIONS:{})};
 };
-export async function askDeep(state:DeepState,key:string,o:{extra?:Record<string,unknown>;image?:JevImage|null;niche?:NicheExamples|null;fetcher?:Fetcher;signal?:AbortSignal;timeoutMs?:number}={}){
- const ask={fetcher:o.fetcher,signal:o.signal,timeoutMs:o.timeoutMs,questions:{...o.extra,...deepQuestions(o.niche,{transcript:hasScript(state)})}};
+export async function askDeep(state:DeepState,key:string,o:{extra?:Record<string,unknown>;image?:JevImage|null;niche?:NicheExamples|null;wide?:boolean;fetcher?:Fetcher;signal?:AbortSignal;timeoutMs?:number}={}){
+ const ask={fetcher:o.fetcher,signal:o.signal,timeoutMs:o.timeoutMs,questions:{...o.extra,...deepQuestions(o.niche,{transcript:hasScript(state),wide:o.wide})}};
  let image=!!o.image,body;
  try{body=await askJev(image?{...state,cover:DEEP_COVER_REF}:state,key,{...ask,assets:image?{[DEEP_COVER_REF]:o.image!}:undefined});}
  catch(e){

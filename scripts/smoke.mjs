@@ -1,4 +1,4 @@
-// Post-deploy smoke check. `npm run smoke -- https://your-worker.example` (or SMOKE_URL=...).
+// Post-deploy smoke check. `node scripts/smoke.mjs https://your-worker.example` (or SMOKE_URL=...).
 //
 // Read-only and free: plain GETs with no credentials, no cookies and no body. It never calls a scheduled handler, a sync, an
 // import or anything that starts an actor, so it cannot spend. Behind Cloudflare Access an unsigned request is redirected to
@@ -44,7 +44,7 @@ const line=r=>`${r.error?'ERR ':String(r.status).padEnd(4)} ${r.path}${r.locatio
 
 async function main(argv,env){
  const base=argv.find(a=>!a.startsWith('-'))??env.SMOKE_URL;
- if(!base){console.error('Usage: npm run smoke -- <base url>   (or set SMOKE_URL)');return 2;}
+ if(!base){console.error('Usage: node scripts/smoke.mjs <base url>   (or set SMOKE_URL)');return 2;}
  let url;try{url=new URL(base);}catch{console.error('Not a URL: '+base);return 2;}
  if(!/^https?:$/.test(url.protocol)){console.error('Only http and https addresses can be checked.');return 2;}
  const result=await smoke(url);

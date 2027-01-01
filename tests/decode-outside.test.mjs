@@ -67,7 +67,10 @@ test('The shipped TikTok source is on, TikTok only, 3 hashtags x 10 results ever
 
 test('The config cannot raise the spend: more hashtags, results or a daily cadence are clamped down',()=>{
  const c=O.readOutsideConfig({tiktok_hashtags:{enabled:true,hashtags:['a','b','c','d','#E','two words'],results_per_hashtag:500,every_days:1,hour:99},jev_cap_per_run:900});
- assert.deepEqual(c.tiktok_hashtags.hashtags,['a','b','c']);
+ // The list may be longer than a run (it rotates); a run's size is `terms_per_run`, which cannot pass the approved 3.
+ assert.deepEqual(c.tiktok_hashtags.hashtags,['a','b','c','d','e']);
+ assert.equal(c.tiktok_hashtags.terms_per_run,O.HARD_HASHTAGS);
+ assert.equal(O.tiktokItems(c.tiktok_hashtags),O.HARD_HASHTAGS*O.HARD_RESULTS_PER_HASHTAG,'five listed hashtags still buy 3 x 10 results');
  assert.equal(c.tiktok_hashtags.results_per_hashtag,O.HARD_RESULTS_PER_HASHTAG);
  assert.equal(c.tiktok_hashtags.every_days,O.MIN_EVERY_DAYS);
  assert.equal(c.tiktok_hashtags.hour,23);
